@@ -225,38 +225,44 @@ $('#go').onclick=async function(){
 [$pw,$pw2].forEach(function(i){i.addEventListener('keydown',function(e){if(e.key==='Enter')$('#go').click()})});
 
 /* Touch ID (WebAuthn + PRF) */
-async function bioKey(credId,salt,create){
-  var opts;
-  if(create){
-    opts=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Cassaforte'},user:{id:rnd(16),name:'cassaforte',displayName:'Cassaforte'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},extensions:{prf:{}}}});
-    credId=new Uint8Array(opts.rawId);
-  }
-  var a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:credId}],userVerification:'required',extensions:{prf:{eval:{first:salt}}}}});
+var pend=null;
+function bioErr(e){
+  var n=(e&&e.name)||'Errore';
+  if(n==='NotAllowedError')return 'Touch ID annullato o bloccato dal browser ('+n+'). Scrivi la password qui sopra.';
+  if(n==='SecurityError')return 'Safari non permette Touch ID dentro questa pagina ('+n+'). Prova ad aprire il link direttamente in Safari, oppure usa la password.';
+  if(n==='noprf')return 'Questo dispositivo non può usare Touch ID per sbloccare le password. Usa la password.';
+  return 'Touch ID non disponibile ('+n+'). Usa la password.';
+}
+async function prfKey(credId,salt){
+  var a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:credId}],userVerification:'preferred',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
   var ext=a.getClientExtensionResults();
-  if(!ext.prf||!ext.prf.results||!ext.prf.results.first)throw new Error('noprf');
-  var k=await crypto.subtle.importKey('raw',ext.prf.results.first,'AES-GCM',false,['encrypt','decrypt']);
-  return{key:k,id:credId};
+  if(!ext.prf||!ext.prf.results||!ext.prf.results.first)throw {name:'noprf'};
+  return crypto.subtle.importKey('raw',ext.prf.results.first,'AES-GCM',false,['encrypt','decrypt']);
 }
 $('#bio').onclick=async function(){
   $err.textContent='';
   try{
-    var b=store.bio,r=await bioKey(unb(b.id),unb(b.salt),false);
-    var raw=await dec(r.key,b.wrap);
-    dek=await impDek(raw);
+    var b=store.bio,k=await prfKey(unb(b.id),unb(b.salt));
+    var raw=await dec(k,b.wrap);dek=await impDek(raw);
     entries=JSON.parse(td.decode(await dec(dek,store.data)));
     enter();
-  }catch(e){$err.textContent='Touch ID non disponibile qui. Usa la password.'}
+  }catch(e){$err.textContent=bioErr(e);$pw.focus()}
 };
 $('#enBio').onclick=async function(){
-  var n=$('#bioNote');n.textContent='';
+  var n=$('#bioNote'),btn=$('#enBio .rn');n.textContent='';
   try{
-    var salt=rnd(32),r=await bioKey(null,salt,true);
-    var raw=await crypto.subtle.exportKey('raw',dek);
-    store.bio={id:b64(r.id),salt:b64(salt),wrap:await enc(r.key,new Uint8Array(raw))};
-    lsSet(store);n.textContent='Touch ID attivo. Dal prossimo blocco troverai il pulsante.';toast('Touch ID attivato');
-  }catch(e){n.textContent='Non riesco ad attivare Touch ID in questa pagina. Apri il link direttamente in Safari (non dentro un’altra app) e riprova. Intanto la password funziona sempre.'}
+    if(store.bio&&!pend){delete store.bio;lsSet(store);btn.textContent='Attiva Touch ID';n.textContent='Touch ID disattivato.';return}
+    if(!pend){
+      var c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Cassaforte'},user:{id:rnd(16),name:'cassaforte',displayName:'Cassaforte'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'preferred',residentKey:'discouraged'},timeout:60000,extensions:{prf:{}}}});
+      var x=c.getClientExtensionResults();if(x.prf&&x.prf.enabled===false)throw {name:'noprf'};
+      pend={id:new Uint8Array(c.rawId),salt:rnd(32)};
+      btn.textContent='Conferma con Touch ID';n.textContent='Passo 2: tocca di nuovo il pulsante e appoggia il dito.';return;
+    }
+    var k=await prfKey(pend.id,pend.salt),raw=await crypto.subtle.exportKey('raw',dek);
+    store.bio={id:b64(pend.id),salt:b64(pend.salt),wrap:await enc(k,new Uint8Array(raw))};
+    lsSet(store);pend=null;btn.textContent='Disattiva Touch ID';n.textContent='Touch ID attivo. Dal prossimo blocco troverai il pulsante.';toast('Touch ID attivato');
+  }catch(e){pend=null;btn.textContent=store.bio?'Disattiva Touch ID':'Attiva Touch ID';n.textContent=bioErr(e)}
 };
-
 /* lista */
 var sel=null,ctx=null,popE=null,MASC=document.querySelector('#padlock img').src;
 $('#logo').src=MASC;$('#buddy img').src=MASC;
@@ -341,7 +347,7 @@ $('#sv').onclick=async function(){
   await persist();close('#m1');render();toast('Salvato');
   bsay(pick(['Piantata! Un nuovo semino nel campo','Ben fatto, l\u2019ho sepolta al sicuro','Ecco un altro rettangolo nel campo']));
 };
-$('#set').onclick=function(){$('#bioNote').textContent='';$('#bk').value='';open('#m2')};
+$('#set').onclick=function(){pend=null;$('#enBio .rn').textContent=(store&&store.bio)?'Disattiva Touch ID':'Attiva Touch ID';$('#bioNote').textContent='';$('#bk').value='';open('#m2')};
 $('#cn2').onclick=function(){close('#m2')};
 $('#cpBk').onclick=function(){var t=JSON.stringify(store);$('#bk').value=t;copy(t,'Copia di sicurezza copiata')};
 $('#rsBk').onclick=function(){
