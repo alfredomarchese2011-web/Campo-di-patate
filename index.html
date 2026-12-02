@@ -149,7 +149,7 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
 
 <div id="main" class="hide">
   <header class="sky"><div class="sun"></div>
-    <div class="bar"><button class="lnk" id="lk">Blocca</button><button class="lnk" id="set">Impostazioni</button></div>
+    <div class="bar"><button class="lnk" id="lk">Blocca</button><span class="cloud" id="cloud"></span><button class="lnk" id="set">Impostazioni</button></div>
     <div class="title"><img id="logo" alt=""><h2>Il mio campo</h2></div>
     <div class="sq"><input id="q" type="search" placeholder="Cerca nel campo" aria-label="Cerca"></div>
     <div class="hills"></div>
@@ -191,8 +191,9 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
     <p class="note" id="bioNote"></p>
 
     <p class="note">Altri dispositivi</p>
+    <p class="note" id="syncNote"></p>
     <div class="group"><button class="row" id="shBk"><span class="rn" style="color:var(--acc)">Condividi la cassaforte cifrata</span></button></div>
-    <p class="note">Crea un file cifrato da mandare a te stesso (WhatsApp, Drive, e-mail). Sull’altro dispositivo tocca “Usa lo stesso account su altri dispositivi” nella schermata di blocco, importa il file e aprilo con la stessa password: gli account si uniscono. Chi ha il file ma non la password non può leggerlo, quindi scegli una password lunga.</p>
+    <p class="note">Se non c’è la sincronizzazione automatica, o per fare una copia, crea un file cifrato da mandare a te stesso (WhatsApp, Drive, e-mail). Sull’altro dispositivo tocca “Usa lo stesso account su altri dispositivi” nella schermata di blocco, importa il file e aprilo con la stessa password: gli account si uniscono. Chi ha il file ma non la password non può leggerlo, quindi scegli una password lunga.</p>
 
     <p class="note">Icone</p>
     <div class="group"><button class="row" id="tgIcons"><span class="rn" style="color:var(--acc)"></span></button></div>
@@ -225,6 +226,15 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
 (function(){
 var $=function(s){return document.querySelector(s)};
 
+/* ====== SINCRONIZZAZIONE AUTOMATICA ======
+   Telefono e tablet con la stessa password restano allineati da soli.
+   Serve un posto dove tenere i dati già cifrati: crea (una volta sola, gratis) un Realtime Database su Firebase
+   e incolla qui sotto il suo indirizzo, per esempio
+   'https://nome-progetto-default-rtdb.europe-west1.firebasedatabase.app'
+   Se lo lasci vuoto la sincronizzazione è spenta e restano la condivisione e l’importazione del file cifrato. */
+var SYNC_URL='';
+function syncUrl(){return String(SYNC_URL||'').trim().replace(/\/+$/,'').replace(/\.json$/,'')}
+
 var KEY='cassaforte-v2',OLD='cassaforte-v1',CFGK='cassaforte-cfg',BIOK='cassaforte-bio',INBOX='cassaforte-inbox',mem={},memOnly=false;
 function rdK(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){memOnly=true;return mem[k]||null}}
 function wrK(k,o){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){memOnly=true}mem[k]=o}
@@ -241,6 +251,7 @@ function b64(u){var s='';u=new Uint8Array(u);for(var i=0;i<u.length;i++)s+=Strin
 function unb(s){var r=atob(s),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}
 function rnd(n){return crypto.getRandomValues(new Uint8Array(n))}
 async function kdf(pw,salt){var k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function vaultId(pw){var k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);var b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode('cassaforte-id-v1'),iterations:250000,hash:'SHA-256'},k,256);return b64(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 async function enc(key,bytes){var iv=rnd(12);var ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,bytes);return{iv:b64(iv),ct:b64(ct)}}
 async function dec(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(o.iv)},key,unb(o.ct)))}
 function impDek(raw){return crypto.subtle.importKey('raw',raw,'AES-GCM',true,['encrypt','decrypt'])}
@@ -270,17 +281,44 @@ function mergeData(a,b){
   return{items:out,del:del};
 }
 
-var cur=null,dek=null,entries=[],dels={},editId=null,timer=null,creating=false,busy=false;
+var cur=null,vid=null,dek=null,entries=[],dels={},editId=null,timer=null,syncTimer=null,creating=false,busy=false;
 var $pw=$('#pw'),$pw2=$('#pw2'),$err=$('#err');
 function toast(t){var e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
 
+function setStat(full,short){var n=$('#syncNote');if(n)n.textContent=full||'';$('#cloud').textContent=short||''}
+
+/* ====== rete: lettura e scrittura del database ====== */
+function rurl(v){return syncUrl()+'/v/'+v+'.json'}
+async function pull(v){var r=await fetch(rurl(v),{cache:'no-store'});if(!r.ok)throw new Error('http');return await r.json()}
+async function push(v,s){var o={salt:s.salt,wrap:s.wrap,data:s.data,ts:s.ts||0};var r=await fetch(rurl(v),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});if(!r.ok)throw new Error('http')}
+var chain=Promise.resolve();
+function sync(){chain=chain.then(doSync,doSync);return chain}
+async function doSync(){
+  if(!vid||!dek||!cur||!syncUrl())return;
+  var remote;
+  try{remote=await pull(vid)}catch(e){setStat('Offline: le modifiche restano su questo dispositivo e partiranno appena torna la rete.','☁ offline');return}
+  try{
+    if(remote&&remote.salt&&remote.salt!==cur.salt){setStat('Online c’è un’altra cassaforte con la stessa password. Blocca e riapri con la password per unirle.','☁ !');return}
+    if(!remote||!remote.data){await push(vid,cur);setStat('Sincronizzato.','☁ ok');return}
+    var rdat=normData(unpack(await dec(dek,remote.data))),loc=normData({items:entries,del:dels});
+    var m=mergeData(loc,rdat),sl=stable(mergeData(loc,{items:[],del:{}})),sr=stable(mergeData(rdat,{items:[],del:{}})),sm=stable(m);
+    if(sm!==sl){
+      var sid=sel&&sel.id;entries=m.items;dels=m.del;sel=sid?(entries.filter(function(e){return e.id===sid})[0]||null):null;
+      cur.data=await enc(dek,packData());cur.ts=Date.now();saveVaults();render();
+    }
+    if(sm!==sr){await push(vid,cur)}
+    setStat('Sincronizzato.','☁ ok');
+  }catch(e){setStat('Sincronizzazione non riuscita. Riprovo più tardi.','☁ !')}
+}
 function packData(){return te.encode(JSON.stringify({v:2,items:entries,del:dels}))}
 async function persist(){
   if(!dek||!cur)return;
-  cur.data=await enc(dek,packData());cur.ts=Date.now();
-  saveVaults();
+  var c=cur,k=dek,pd=packData();
+  c.data=await enc(k,pd);c.ts=Date.now();
+  if(vid&&!c.vidc)c.vidc=await enc(k,te.encode(vid));
+  saveVaults();sync();
 }
-var psT=null;function persistSoon(){clearTimeout(psT);psT=setTimeout(function(){if(dek)persist()},2500)}
+var psT=null,psPend=false;function persistSoon(){clearTimeout(psT);psPend=true;psT=setTimeout(function(){psPend=false;if(dek)persist()},2500)}
 
 /* ====== blocco / sblocco ====== */
 function inboxN(){return(rdK(INBOX)||[]).length}
@@ -288,9 +326,9 @@ function setCreating(f){creating=f;$pw2.classList.toggle('hide',!f);$('#go').tex
 function showLock(){
   $('#main').classList.add('hide');$('#lock').classList.remove('hide');$('#padlock').classList.remove('open');
   $pw.value='';$pw2.value='';$err.textContent='';
-  var ibn=inboxN();
-  setCreating(!vaults.length&&!ibn);
-  $('#lockMsg').textContent=creating?'Scegli una password principale di almeno 10 caratteri. Se la dimentichi non si può recuperare.':(ibn?'Hai importato una copia: scrivi la sua password per aprirla e unirla alla tua cassaforte.':'Inserisci la password principale.');
+  var ibn=inboxN(),hasSync=!!syncUrl();
+  setCreating(!vaults.length&&!ibn&&!hasSync);
+  $('#lockMsg').textContent=creating?'Scegli una password principale di almeno 10 caratteri. Se la dimentichi non si può recuperare.':(ibn?'Hai importato una copia: scrivi la sua password per aprirla e unirla alla tua cassaforte.':(!vaults.length&&hasSync?'Scrivi la tua password: se esiste già online si apre subito, altrimenti puoi crearne una nuova.':'Inserisci la password principale.'));
   $('#bio').classList.toggle('hide',!vaults.some(function(v){return v.bio}));
   $('#linkBox').classList.add('hide');
   updInst();
@@ -302,31 +340,51 @@ async function enter(){
   render();idle();
   if(cur&&cur.bio&&cur.bio.stale)toast('Impronta da riattivare: Impostazioni → Riattiva impronta o volto');
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  if(vid&&syncUrl()){if(!cur.vidc){cur.vidc=await enc(dek,te.encode(vid));saveVaults()}sync();clearInterval(syncTimer);syncTimer=setInterval(sync,15000)}else setStat('','');
 }
 async function loadFrom(s){var d=normData(unpack(await dec(dek,s.data)));entries=d.items;dels=d.del}
-/* una copia importata resta "in attesa" finché non scrivi la sua password: allora si unisce alla tua cassaforte */
+/* locale + copie importate + (se attivo) online: si uniscono tutte con la stessa password */
 async function openVault(pw){
-  var loc=null,i,raw,ib=rdK(INBOX)||[],got=[];
+  var i,raw,ib=rdK(INBOX)||[],loc=null,rem=null,got=[],netErr=false,v=null;
   for(i=0;i<vaults.length;i++){try{raw=await dec(await kdf(pw,unb(vaults[i].salt)),vaults[i].wrap);loc={s:vaults[i],raw:raw};break}catch(e){}}
   for(i=0;i<ib.length;i++){try{raw=await dec(await kdf(pw,unb(ib[i].salt)),ib[i].wrap);got.push({s:ib[i],raw:raw})}catch(e){}}
-  if(!loc&&!got.length)return{ok:false};
-  var rest=ib.filter(function(x){return!got.some(function(g){return g.s===x})});
-  if(!loc){var f=got.shift();loc={s:Object.assign({},f.s),raw:f.raw};vaults.push(loc.s)}
-  cur=loc.s;dek=await impDek(loc.raw);await loadFrom(cur);
-  var merged=0;
-  if(got.length){
-    var d={items:entries,del:dels};
-    for(i=0;i<got.length;i++){var rd=normData(unpack(await dec(await impDek(got[i].raw),got[i].s.data)));d=mergeData(d,rd);merged++}
-    entries=d.items;dels=d.del;await persist();
+  if(syncUrl()){
+    try{
+      v=await vaultId(pw);var r=await pull(v);
+      if(r&&r.salt&&r.wrap&&r.data){try{raw=await dec(await kdf(pw,unb(r.salt)),r.wrap);rem={s:{salt:r.salt,wrap:r.wrap,data:r.data,ts:r.ts||0},raw:raw}}catch(e){}}
+    }catch(e){netErr=true}
   }
-  wrK(INBOX,rest);saveVaults();
-  return{ok:true,merged:merged};
+  if(!loc&&!got.length&&!rem)return{ok:false,netErr:netErr};
+  var all=[];if(loc)all.push(loc);got.forEach(function(g){all.push(g)});if(rem)all.push(rem);
+  var base=rem||loc||got[0];
+  var d=null;
+  for(i=0;i<all.length;i++){
+    var dd=normData(unpack(await dec(await impDek(all[i].raw),all[i].s.data)));
+    d=(all.length===1)?dd:(d?mergeData(d,dd):mergeData(dd,{items:[],del:{}}));
+  }
+  dek=await impDek(base.raw);
+  if(base===loc)cur=loc.s;
+  else{
+    cur=Object.assign({},base.s);
+    if(loc){
+      var nb=loc.s.bio,same=loc.s.salt===cur.salt;
+      if(nb){cur.bio=same?nb:Object.assign({},nb,{stale:true});if(!same)bioDrop(loc.s)}
+      if(same&&loc.s.vidc)cur.vidc=loc.s.vidc;
+      vaults[vaults.indexOf(loc.s)]=cur;
+    }else vaults.push(cur);
+  }
+  entries=d.items;dels=d.del;vid=v;
+  var rest=ib.filter(function(x){return!got.some(function(g){return g.s===x})});
+  wrK(INBOX,rest);
+  if(all.length>1||base!==loc)await persist();else saveVaults();
+  return{ok:true,merged:got.length,netErr:netErr};
 }
 async function createVault(pw){
   var salt=rnd(16);
   dek=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
   var kek=await kdf(pw,salt),raw=await crypto.subtle.exportKey('raw',dek);
   cur={salt:b64(salt),wrap:await enc(kek,new Uint8Array(raw)),ts:0};vaults.push(cur);entries=[];dels={};
+  vid=syncUrl()?await vaultId(pw):null;
   await persist();
 }
 $('#go').onclick=async function(){
@@ -346,7 +404,12 @@ $('#go').onclick=async function(){
       await enter();return;
     }
     if(creating){await createVault(pw);await enter();return}
-    $err.textContent='Password sbagliata. Riprova.';anim('shake');say('Hmm, questa non è quella giusta!');
+    if(!vaults.length&&!inboxN()&&syncUrl()){
+      setCreating(true);$pw2.focus();
+      $err.textContent=o.netErr?'Non riesco a collegarmi online (sei offline?). Se è la prima volta ripeti la password per creare una cassaforte nuova.':'Nessuna cassaforte con questa password. Per crearne una nuova ripetila qui sotto.';
+      return;
+    }
+    $err.textContent=o.netErr?'Password sbagliata (oppure sei offline).':'Password sbagliata. Riprova.';anim('shake');say('Hmm, questa non è quella giusta!');
     try{if(navigator.vibrate)navigator.vibrate(60)}catch(e){}
   }catch(e){$err.textContent='Qualcosa non ha funzionato. Riprova.'}
   finally{busy=false;btn.disabled=false;if(btn.textContent==='Apro il campo…')btn.textContent=creating?'Crea la cassaforte':lbl}
@@ -375,76 +438,99 @@ $('#linkFile').onchange=function(){
 };
 $('#linkGo').onclick=function(){if(!$('#linkIn').value.trim()){$('#linkErr').textContent='Incolla prima il testo della copia.';return}doImport($('#linkIn').value)};
 
-/* impronta / volto (WebAuthn + PRF) */
-var pend=null;
+/* impronta / volto: chiave PRF se il telefono la supporta, altrimenti conferma biometrica "compatibile" */
+var pend=null,holdN=0;
+/* mentre il sistema mostra impronta, condivisione ecc. l’app non si blocca da sola */
+function hold(){holdN++;var d=false;return function(){if(d)return;d=true;setTimeout(function(){holdN--},2000)}}
 function bioErr(e){
   var n=(e&&e.name)||'Errore';
-  if(n==='NotAllowedError')return 'Sblocco biometrico annullato o bloccato dal browser. Riprova oppure scrivi la password.';
-  if(n==='SecurityError')return 'Il browser non permette lo sblocco biometrico dentro questa pagina. Aprila direttamente nel browser, oppure usa la password.';
-  if(n==='noprf')return 'Il gestore di passkey di questo dispositivo non supporta la chiave segreta (PRF), quindi impronta o volto non possono sbloccare le password. Usa la password.';
+  if(n==='NotAllowedError')return 'Sblocco biometrico annullato o non riconosciuto. Riprova oppure scrivi la password.';
+  if(n==='SecurityError')return 'Il browser non permette lo sblocco biometrico qui. Apri l’app da un indirizzo https (non da un file o da http), oppure usa la password.';
+  if(n==='InvalidStateError')return 'La passkey salvata non è più disponibile su questo telefono. Accedi con la password, disattiva e riattiva l’impronta.';
+  if(n==='NotSupportedError')return 'Questo telefono non supporta la passkey per questo sito. Usa la password.';
+  if(n==='nokey')return 'I dati del browser sono stati cancellati. Accedi con la password, disattiva e riattiva l’impronta.';
+  if(n==='noprf')return 'Il gestore di passkey di questo dispositivo non supporta la chiave segreta. Usa la password.';
   if(n==='nosession')return 'Sblocca prima con la password, poi attiva l’impronta.';
   return 'Sblocco biometrico non disponibile ('+n+'). Usa la password.';
 }
 function prfFrom(ext){if(!ext||!ext.prf||!ext.prf.results||!ext.prf.results.first)throw {name:'noprf'};return crypto.subtle.importKey('raw',ext.prf.results.first,'AES-GCM',false,['encrypt','decrypt'])}
-/* su Android limito la ricerca alla passkey del telefono (niente QR / altri dispositivi) */
 function bioTr(c){try{var t=c.response.getTransports?c.response.getTransports():[];return t.indexOf('internal')>-1?['internal']:null}catch(e){return null}}
+/* chiave "compatibile": resta nel browser, non estraibile, e si usa solo dopo la conferma biometrica */
+function idb(){return new Promise(function(res,rej){var r=indexedDB.open('cassaforte-keys',1);r.onupgradeneeded=function(){r.result.createObjectStore('k')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+async function idbPut(k,v){var d=await idb();return new Promise(function(res,rej){var t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=function(){d.close();res()};t.onerror=function(){rej(t.error)}})}
+async function idbGet(k){var d=await idb();return new Promise(function(res,rej){var t=d.transaction('k','readonly'),q=t.objectStore('k').get(k);q.onsuccess=function(){d.close();res(q.result||null)};q.onerror=function(){rej(q.error)}})}
+async function idbDel(k){var d=await idb();return new Promise(function(res){var t=d.transaction('k','readwrite');t.objectStore('k').delete(k);t.oncomplete=function(){d.close();res()};t.onerror=function(){res()}})}
 async function prfKey(credId,salt,tr){
   var d={type:'public-key',id:credId};if(tr&&tr.length)d.transports=tr;
   var a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[d],userVerification:'preferred',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
   return prfFrom(a.getClientExtensionResults());
 }
+async function assertUV(credId,tr){
+  var d={type:'public-key',id:credId};if(tr&&tr.length)d.transports=tr;
+  var a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[d],userVerification:'required',timeout:60000}});
+  var ad=new Uint8Array(a.response.authenticatorData);
+  if(!(ad[32]&4))throw {name:'NotAllowedError'};
+}
+async function bioKey(b){
+  if(b.mode==='gate'){await assertUV(unb(b.id),b.tr);var k=await idbGet(b.kid);if(!k)throw {name:'nokey'};return k}
+  return prfKey(unb(b.id),unb(b.salt),b.tr);
+}
 function bioLabel(){if(pend)return 'Conferma con impronta o volto';if(!cur||!cur.bio)return 'Attiva impronta o volto';return cur.bio.stale?'Riattiva impronta o volto':'Disattiva impronta o volto'}
 function bioUI(){$('#enBio .rn').textContent=bioLabel();$('#offBio').classList.toggle('hide',!(cur&&cur.bio&&cur.bio.stale&&!pend))}
-async function saveBio(c,k){
-  var raw=await crypto.subtle.exportKey('raw',dek);
-  cur.bio={id:b64(c.id),salt:b64(c.salt),tr:c.tr||null,wrap:await enc(k,new Uint8Array(raw))};
+function bioRemove(v){var b=v.bio;if(b&&b.kid)idbDel(b.kid).catch(function(){});delete v.bio;bioDrop(v)}
+async function saveBio(c,k,mode,kid){
+  var raw=await crypto.subtle.exportKey('raw',dek),w=await enc(k,new Uint8Array(raw));
+  cur.bio=mode==='gate'?{mode:'gate',id:b64(c.id),tr:c.tr||null,kid:kid,wrap:w}:{id:b64(c.id),salt:b64(c.salt),tr:c.tr||null,wrap:w};
   pend=null;saveVaults();bioUI();
   $('#bioNote').textContent='Attivo. Dal prossimo blocco troverai il pulsante.';toast('Sblocco biometrico attivato');
 }
+async function saveGate(c){
+  var gk=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),kid=b64(rnd(12));
+  await idbPut(kid,gk);
+  try{await saveBio(c,gk,'gate',kid)}catch(e){idbDel(kid).catch(function(){});throw e}
+}
 $('#bio').onclick=async function(){
-  $err.textContent='';
+  $err.textContent='';var rel=hold();
   try{
     var s=vaults.filter(function(v){return v.bio&&!v.bio.stale})[0]||vaults.filter(function(v){return v.bio})[0],b=s.bio;
     if(b.stale){$err.textContent='Prima sblocca con la password: poi riattivi l’impronta con un tocco da Impostazioni.';$pw.focus();return}
-    var k=await prfKey(unb(b.id),unb(b.salt),b.tr);
+    var k=await bioKey(b);
     var raw=await dec(k,b.wrap);dek=await impDek(raw);cur=s;await loadFrom(s);
+    vid=null;if(s.vidc){try{vid=td.decode(await dec(dek,s.vidc))}catch(e){}}
     await enter();
   }catch(e){dek=null;cur=null;$err.textContent=bioErr(e);$pw.focus()}
+  finally{rel()}
 };
 $('#enBio').onclick=async function(){
-  var n=$('#bioNote');n.textContent='';
+  var n=$('#bioNote'),rel=hold();n.textContent='';
   try{
     if(!cur||!dek)throw {name:'nosession'};
-    /* attiva → disattiva */
-    if(cur.bio&&!cur.bio.stale&&!pend){delete cur.bio;bioDrop(cur);saveVaults();bioUI();n.textContent='Sblocco biometrico disattivato.';return}
-    /* dopo l’unione di due casseforti: stessa passkey, un solo tocco, nessuna passkey nuova */
+    if(cur.bio&&!cur.bio.stale&&!pend){bioRemove(cur);saveVaults();bioUI();n.textContent='Sblocco biometrico disattivato.';return}
     if(cur.bio&&cur.bio.stale&&!pend){
-      var rk=await prfKey(unb(cur.bio.id),unb(cur.bio.salt),cur.bio.tr);
-      var rraw=await crypto.subtle.exportKey('raw',dek);
+      var rk=await bioKey(cur.bio),rraw=await crypto.subtle.exportKey('raw',dek);
       cur.bio.wrap=await enc(rk,new Uint8Array(rraw));delete cur.bio.stale;saveVaults();bioUI();
       n.textContent='Impronta riattivata.';toast('Sblocco biometrico riattivato');return;
     }
     if(!pend){
       var salt=rnd(32);
-      var c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Cassaforte'},user:{id:rnd(16),name:'cassaforte',displayName:'Cassaforte'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'preferred',residentKey:'discouraged'},attestation:'none',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
-      var x=c.getClientExtensionResults();
-      if(x.prf&&x.prf.enabled===false)throw {name:'noprf'};
-      var cand={id:new Uint8Array(c.rawId),salt:salt,tr:bioTr(c)};
-      /* 1) se il browser già restituisce la chiave alla creazione (Android), finito in un passo */
+      var c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Cassaforte'},user:{id:rnd(16),name:'cassaforte',displayName:'Cassaforte'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},attestation:'none',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+      var x=c.getClientExtensionResults(),cand={id:new Uint8Array(c.rawId),salt:salt,tr:bioTr(c)};
+      /* il telefono non supporta la chiave PRF: modalità compatibile */
+      if(x.prf&&x.prf.enabled===false){await saveGate(cand);return}
       if(x.prf&&x.prf.results&&x.prf.results.first){await saveBio(cand,await prfFrom(x));return}
-      /* 2) provo subito a confermare; su iPad serve un secondo tocco, quindi ricado sul passo 2 */
       try{await saveBio(cand,await prfKey(cand.id,cand.salt,cand.tr));return}
-      catch(e2){if(e2&&e2.name==='noprf')throw e2}
+      catch(e2){if(e2&&e2.name==='noprf'){await saveGate(cand);return}}
       pend=cand;bioUI();n.textContent='Passo 2: tocca di nuovo il pulsante e conferma.';return;
     }
-    await saveBio(pend,await prfKey(pend.id,pend.salt,pend.tr));
+    var pc=pend;
+    try{await saveBio(pc,await prfKey(pc.id,pc.salt,pc.tr))}
+    catch(e3){if(e3&&e3.name==='noprf'){await saveGate(pc);return}throw e3}
   }catch(e){
-    /* un errore non cancella mai una passkey già attiva; il passo 2 si può ripetere */
-    if(e&&(e.name==='noprf'||e.name==='nosession'))pend=null;
+    if(e&&e.name==='nosession')pend=null;
     n.textContent=bioErr(e);bioUI();
-  }
+  }finally{rel()}
 };
-$('#offBioBtn').onclick=function(){if(!cur||!cur.bio)return;delete cur.bio;bioDrop(cur);saveVaults();pend=null;bioUI();$('#bioNote').textContent='Impronta eliminata. Puoi attivarla di nuovo.'};
+$('#offBioBtn').onclick=function(){if(!cur||!cur.bio)return;bioRemove(cur);saveVaults();pend=null;bioUI();$('#bioNote').textContent='Impronta eliminata. Puoi attivarla di nuovo.'};
 
 /* ====== icone dei blocchi ====== */
 var sel=null,ctxId=null,popE=null,MASC=document.querySelector('#padlock img').src;
@@ -538,7 +624,7 @@ function renderField(){
   });
   popE=null;box.appendChild(g);
 }
-$('#q').oninput=render;
+var qt=null;$('#q').oninput=function(){clearTimeout(qt);qt=setTimeout(render,120)};
 function drow(label,val,mono,btns){
   var r=el('div','drow'),m=el('div','dm'),v;
   if(label){m.appendChild(el('div','dl',label));v=el('div','dv'+(mono?' m':''),val);m.appendChild(v);r.appendChild(m)}else r.style.justifyContent='flex-end';
@@ -674,11 +760,15 @@ $('#tgIcons').onclick=function(){cfg.icons=!cfg.icons;saveCfg();icoTxt();render(
 $('#set').onclick=function(){
   pend=null;bioUI();$('#bioNote').textContent='';$('#bk').value='';
   icoTxt();updInst();
+  $('#syncNote').textContent=syncUrl()?(vid?'Sincronizzazione automatica attiva: telefono e tablet con la stessa password restano allineati, anche quando aggiungi nuove password.':'Sincronizzazione attiva, ma questa sessione è stata aperta con l’impronta senza collegamento: blocca e riapri con la password.'):'Sincronizzazione automatica non attiva: usa la condivisione del file cifrato qui sotto.';
   open('#m2');
 };
 $('#cn2').onclick=function(){close('#m2')};
 $('#shBk').onclick=async function(){
-  if(!cur)return;
+  if(!cur)return;var rel=hold();
+  try{await shareBk()}finally{rel()}
+};
+async function shareBk(){
   var t=JSON.stringify({salt:cur.salt,wrap:cur.wrap,data:cur.data,ts:cur.ts||0}),f=null;
   try{f=new File([t],'cassaforte.json',{type:'application/json'})}catch(e){}
   try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Cassaforte'});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -786,11 +876,18 @@ CI.addEventListener('keydown',function(e){if(e.key==='Enter')send()});
 Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(c){if(c.closest('.chips'))c.onclick=function(){CI.value=c.textContent;send()}});
 
 /* ====== blocco automatico ====== */
-function lock(){pend=null;dek=null;cur=null;entries=[];dels={};sel=null;ctxId=null;rows=[];close('#m1');close('#m2');close('#m3');CH.classList.add('hide');B.classList.add('hide');chatClear();clearTimeout(timer);clearTimeout(psT);showLock()}
+function lock(){if(psPend){psPend=false;persist()}pend=null;dek=null;vid=null;cur=null;entries=[];dels={};sel=null;ctxId=null;rows=[];clearInterval(syncTimer);setStat('','');close('#m1');close('#m2');close('#m3');CH.classList.add('hide');B.classList.add('hide');chatClear();clearTimeout(timer);clearTimeout(psT);showLock()}
 $('#lk').onclick=lock;
 function idle(){clearTimeout(timer);timer=setTimeout(lock,120000)}
 ['pointerdown','keydown'].forEach(function(ev){document.addEventListener(ev,function(){if(dek)idle()})});
-var hid=0;document.addEventListener('visibilitychange',function(){if(document.hidden)hid=Date.now();else if(dek){if(Date.now()-hid>60000)lock()}});
+var hid=0;
+/* appena esci dall’app (cambio app, schermo spento) la cassaforte si richiude; le operazioni di sistema (impronta, condivisione) non la bloccano */
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){hid=Date.now();if(dek&&!holdN)lock()}
+  else if(dek&&!holdN&&hid&&Date.now()-hid>1500)lock();
+});
+window.addEventListener('pagehide',function(){if(dek&&!holdN)lock()});
+window.addEventListener('online',function(){if(dek)sync()});
 showLock();
 })();
 </script>
