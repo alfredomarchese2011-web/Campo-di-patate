@@ -192,8 +192,8 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
 
     <p class="note">Altri dispositivi</p>
     <p class="note" id="syncNote"></p>
-    <div class="group"><button class="row" id="shBk"><span class="rn" style="color:var(--acc)">Condividi la cassaforte cifrata</span></button></div>
-    <p class="note">Se non c’è la sincronizzazione automatica, o per fare una copia, crea un file cifrato da mandare a te stesso (WhatsApp, Drive, e-mail). Sull’altro dispositivo tocca “Usa lo stesso account su altri dispositivi” nella schermata di blocco, importa il file e aprilo con la stessa password: gli account si uniscono. Chi ha il file ma non la password non può leggerlo, quindi scegli una password lunga.</p>
+    <div class="group"><button class="row" id="shBk"><span class="rn" style="color:var(--acc)">Condividi la cassaforte cifrata</span></button><label class="row" id="impBk" for="impFile" style="cursor:pointer"><span class="rn" style="color:var(--acc)">Importa e unisci un file</span></label><input type="file" id="impFile" class="hide" aria-label="File della cassaforte"></div>
+    <p class="note">Per portare le password su un altro dispositivo senza sincronizzazione automatica: qui tocca “Condividi la cassaforte cifrata” e mandala a te stesso (WhatsApp, Drive, e-mail). Sull’altro dispositivo tocca “Importa e unisci un file” (oppure “Usa lo stesso account su altri dispositivi” nella schermata di blocco) e usa la stessa password. Le password nuove di entrambi si uniscono. Ripeti quando aggiungi password. Chi ha il file ma non la password non può leggerlo, quindi scegli una password lunga.</p>
 
     <p class="note">Icone</p>
     <div class="group"><button class="row" id="tgIcons"><span class="rn" style="color:var(--acc)"></span></button></div>
@@ -356,7 +356,7 @@ async function openVault(pw){
   }
   if(!loc&&!got.length&&!rem)return{ok:false,netErr:netErr};
   var all=[];if(loc)all.push(loc);got.forEach(function(g){all.push(g)});if(rem)all.push(rem);
-  var base=rem||loc||got[0];
+  var base=rem||((got.length&&(!loc||got[0].s.salt!==loc.s.salt))?got[0]:loc);
   var d=null;
   for(i=0;i<all.length;i++){
     var dd=normData(unpack(await dec(await impDek(all[i].raw),all[i].s.data)));
@@ -765,16 +765,43 @@ $('#set').onclick=function(){
 };
 $('#cn2').onclick=function(){close('#m2')};
 $('#shBk').onclick=async function(){
-  if(!cur)return;var rel=hold();
+  if(!cur||!dek)return;var rel=hold();
   try{await shareBk()}finally{rel()}
 };
 async function shareBk(){
+  if(psPend){clearTimeout(psT);psPend=false}
+  await persist();
   var t=JSON.stringify({salt:cur.salt,wrap:cur.wrap,data:cur.data,ts:cur.ts||0}),f=null;
-  try{f=new File([t],'cassaforte.json',{type:'application/json'})}catch(e){}
+  try{f=new File([t],'cassaforte.txt',{type:'text/plain'})}catch(e){}
   try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Cassaforte'});return}}catch(e){if(e&&e.name==='AbortError')return}
-  try{var u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='cassaforte.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('File salvato nei download')}
+  try{var u=URL.createObjectURL(new Blob([t],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download='cassaforte.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('File “cassaforte.txt” salvato nei download')}
   catch(e){copy(t,'Testo della copia cifrata copiato')}
+}
+/* il selettore file di Android porta l’app in secondo piano: non deve bloccarla */
+var impRel=null,impT=null;
+$('#impBk').addEventListener('click',function(){if(impRel)impRel();impRel=hold();clearTimeout(impT);impT=setTimeout(function(){if(impRel){impRel();impRel=null}},120000)});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&impRel){var r=impRel;impRel=null;setTimeout(r,3000)}});
+$('#impFile').onchange=function(){
+  var inp=this,f=inp.files&&inp.files[0];if(!f)return;
+  var r=new FileReader();r.onload=function(){importIn(String(r.result))};r.onerror=function(){toast('Non riesco a leggere il file')};
+  r.readAsText(f);inp.value='';
 };
+async function importIn(t){
+  var o=parseCopy(t);
+  if(!o){toast('Questa copia non è valida');return}
+  if(!cur||!dek)return;
+  try{
+    if(o.salt===cur.salt){
+      var rd=normData(unpack(await dec(dek,o.data))),base={items:entries,del:dels};
+      var m=mergeData(base,rd),was=stable(mergeData(base,{items:[],del:{}}));
+      if(stable(m)===was){toast('Già tutto aggiornato');return}
+      entries=m.items;dels=m.del;await persist();render();toast('Copia unita: password aggiornate');
+    }else{
+      var ib=(rdK(INBOX)||[]).filter(function(x){return!(x.salt===o.salt&&x.ts===o.ts)});ib.push(o);wrK(INBOX,ib);
+      close('#m2');toast('Copia di un’altra cassaforte: riapri con la sua password per unirla');setTimeout(lock,1800);
+    }
+  }catch(e){toast('Non riesco a unire questa copia')}
+}
 $('#cpBk').onclick=function(){var o=Object.assign({},cur);delete o.bio;var t=JSON.stringify(o);$('#bk').value=t;copy(t,'Copia di sicurezza copiata')};
 $('#rsBk').onclick=function(){
   try{var o=JSON.parse($('#bk').value);if(!o.salt||!o.wrap||!o.data)throw 0;
