@@ -78,7 +78,7 @@ input::placeholder{color:var(--soft)}
 .plant{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));padding:0 24px;z-index:15;box-shadow:0 5px 0 var(--grass2),0 12px 20px rgba(0,0,0,.4)}
 .plant:active{transform:translateX(-50%) translateY(3px)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
-#m2{z-index:21}#m1{z-index:22}
+#m2{z-index:21}#m1{z-index:22}#m4{z-index:23}
 .sheet{overscroll-behavior:contain;background:var(--bg);width:100%;max-width:480px;border-radius:20px 20px 0 0;max-height:94%;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 @media (min-width:760px){.modal{align-items:center}.sheet{border-radius:20px}}
 .sh{display:flex;align-items:center;justify-content:space-between;padding:6px}.sh h3{margin:0;font-size:17px;font-weight:600}
@@ -133,13 +133,11 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
       <button class="btn ghost hide" id="bio">Sblocca con impronta o volto</button>
       <div class="err" id="err" role="alert"></div>
       <button class="lnk hide" id="newv" style="text-align:center">Crea una nuova cassaforte</button>
-      <button class="lnk" id="linkDb" style="text-align:center">Usa lo stesso account su altri dispositivi</button>
+      <button class="lnk" id="linkDb" style="text-align:center">Ricevi le password da un altro dispositivo</button>
       <div class="box hide" id="linkBox" style="margin-top:0">
-        <p class="note" style="margin:0 4px;text-align:left">Sull’altro dispositivo vai in Impostazioni e tocca “Condividi la cassaforte cifrata”. Poi scegli qui il file, oppure incolla il testo. Dopo l’importazione apri con la stessa password.</p>
-        <label class="btn" for="linkFile" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Scegli il file della cassaforte</label>
-        <input type="file" id="linkFile" class="hide" aria-label="File della cassaforte">
-        <textarea id="linkIn" placeholder="Oppure incolla qui il testo della copia" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Testo della copia" style="width:100%;margin:0;min-height:64px"></textarea>
-        <button class="btn ghost" id="linkGo">Importa il testo</button>
+        <p class="note" style="margin:0 4px;text-align:left">Scegli il file che hai ricevuto, poi scrivi la stessa password principale che usi sull’altro dispositivo.</p>
+        <label class="btn" for="linkFile" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Scegli il file ricevuto</label>
+        <input type="file" id="linkFile" class="hide" aria-label="File ricevuto">
         <div class="err" id="linkErr" role="alert"></div>
       </div>
       <button class="lnk hide" id="inst" style="text-align:center">Installa l’app</button>
@@ -149,7 +147,7 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
 
 <div id="main" class="hide">
   <header class="sky"><div class="sun"></div>
-    <div class="bar"><button class="lnk" id="lk">Blocca</button><span class="cloud" id="cloud"></span><button class="lnk" id="set">Impostazioni</button></div>
+    <div class="bar"><button class="lnk" id="lk">Blocca</button><span class="cloud" id="cloud"></span><button class="lnk" id="syncBtn">Sincronizza</button><button class="lnk" id="set">Impostazioni</button></div>
     <div class="title"><img id="logo" alt=""><h2>Il mio campo</h2></div>
     <div class="sq"><input id="q" type="search" placeholder="Cerca nel campo" aria-label="Cerca"></div>
     <div class="hills"></div>
@@ -191,9 +189,7 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
     <p class="note" id="bioNote"></p>
 
     <p class="note">Altri dispositivi</p>
-    <p class="note" id="syncNote"></p>
-    <div class="group"><button class="row" id="shBk"><span class="rn" style="color:var(--acc)">Condividi la cassaforte cifrata</span></button><label class="row" id="impBk" for="impFile" style="cursor:pointer"><span class="rn" style="color:var(--acc)">Importa e unisci un file</span></label><input type="file" id="impFile" class="hide" aria-label="File della cassaforte"></div>
-    <p class="note">Per portare le password su un altro dispositivo senza sincronizzazione automatica: qui tocca “Condividi la cassaforte cifrata” e mandala a te stesso (WhatsApp, Drive, e-mail). Sull’altro dispositivo tocca “Importa e unisci un file” (oppure “Usa lo stesso account su altri dispositivi” nella schermata di blocco) e usa la stessa password. Le password nuove di entrambi si uniscono. Ripeti quando aggiungi password. Chi ha il file ma non la password non può leggerlo, quindi scegli una password lunga.</p>
+    <div class="group"><button class="row" id="openSync"><span class="rn" style="color:var(--acc)">Sincronizza con un altro dispositivo</span></button></div>
 
     <p class="note">Icone</p>
     <div class="group"><button class="row" id="tgIcons"><span class="rn" style="color:var(--acc)"></span></button></div>
@@ -207,6 +203,20 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
     <textarea id="bk" aria-label="Copia di sicurezza"></textarea>
     <div class="group"><button class="row" id="cpBk"><span class="rn" style="color:var(--acc)">Copia</span></button><button class="row" id="rsBk"><span class="rn" style="color:var(--acc)">Ripristina da qui</span></button></div>
     <p class="note">I dati restano cifrati sul dispositivo. Il browser può cancellarli se non apri la pagina per diversi giorni: tieni una copia di sicurezza o condividi la cassaforte cifrata su un altro dispositivo.</p>
+  </div>
+</div>
+
+<div class="modal hide" id="m4">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="s4t">
+    <div class="sh"><span style="width:60px"></span><h3 id="s4t">Sincronizza</h3><button class="lnk" id="cn4" style="font-weight:600">Fine</button></div>
+    <p class="note" id="syncNote"></p>
+    <p class="note">Per avere le stesse password su due dispositivi (per esempio telefono e tablet) usa la stessa password principale su tutti e due, poi:</p>
+    <div class="group">
+      <button class="row" id="shBk"><span class="rn" style="color:var(--acc)">① Invia le mie password</span></button>
+      <label class="row" id="impBk" for="impFile" style="cursor:pointer"><span class="rn" style="color:var(--acc)">② Ricevi le password</span></label>
+      <input type="file" id="impFile" class="hide" aria-label="File ricevuto">
+    </div>
+    <p class="note">① Su questo dispositivo: invia il file a te stesso (WhatsApp, Drive, e-mail).<br>② Sull’altro dispositivo: apri Sincronizza, tocca “Ricevi le password” e scegli il file.<br>Per allinearli in tutti e due i versi, ripeti al contrario. Rifallo quando aggiungi password nuove.</p>
   </div>
 </div>
 
@@ -436,7 +446,6 @@ $('#linkFile').onchange=function(){
   var r=new FileReader();r.onload=function(){doImport(String(r.result))};r.onerror=function(){$('#linkErr').textContent='Non riesco a leggere il file.'};
   r.readAsText(f);inp.value='';
 };
-$('#linkGo').onclick=function(){if(!$('#linkIn').value.trim()){$('#linkErr').textContent='Incolla prima il testo della copia.';return}doImport($('#linkIn').value)};
 
 /* impronta / volto: chiave PRF se il telefono la supporta, altrimenti conferma biometrica "compatibile" */
 var pend=null,holdN=0;
@@ -760,10 +769,13 @@ $('#tgIcons').onclick=function(){cfg.icons=!cfg.icons;saveCfg();icoTxt();render(
 $('#set').onclick=function(){
   pend=null;bioUI();$('#bioNote').textContent='';$('#bk').value='';
   icoTxt();updInst();
-  $('#syncNote').textContent=syncUrl()?(vid?'Sincronizzazione automatica attiva: telefono e tablet con la stessa password restano allineati, anche quando aggiungi nuove password.':'Sincronizzazione attiva, ma questa sessione è stata aperta con l’impronta senza collegamento: blocca e riapri con la password.'):'Sincronizzazione automatica non attiva: usa la condivisione del file cifrato qui sotto.';
   open('#m2');
 };
 $('#cn2').onclick=function(){close('#m2')};
+function syncInfo(){$('#syncNote').textContent=syncUrl()?(vid?'Sincronizzazione automatica attiva: non devi fare altro. I passaggi qui sotto servono solo come copia di riserva.':'Sincronizzazione automatica attiva: blocca e riapri con la password per collegarla.'):''}
+$('#openSync').onclick=function(){syncInfo();open('#m4')};
+$('#syncBtn').onclick=function(){syncInfo();open('#m4')};
+$('#cn4').onclick=function(){close('#m4')};
 $('#shBk').onclick=async function(){
   if(!cur||!dek)return;var rel=hold();
   try{await shareBk()}finally{rel()}
@@ -794,11 +806,11 @@ async function importIn(t){
     if(o.salt===cur.salt){
       var rd=normData(unpack(await dec(dek,o.data))),base={items:entries,del:dels};
       var m=mergeData(base,rd),was=stable(mergeData(base,{items:[],del:{}}));
-      if(stable(m)===was){toast('Già tutto aggiornato');return}
-      entries=m.items;dels=m.del;await persist();render();toast('Copia unita: password aggiornate');
+      if(stable(m)===was){toast('Hai già tutte le password di questo file');return}
+      entries=m.items;dels=m.del;await persist();render();close('#m4');toast('Fatto: password aggiornate');
     }else{
       var ib=(rdK(INBOX)||[]).filter(function(x){return!(x.salt===o.salt&&x.ts===o.ts)});ib.push(o);wrK(INBOX,ib);
-      close('#m2');toast('Copia di un’altra cassaforte: riapri con la sua password per unirla');setTimeout(lock,1800);
+      close('#m4');toast('Ricevuto: riscrivi la password per unire le password');setTimeout(lock,1800);
     }
   }catch(e){toast('Non riesco a unire questa copia')}
 }
@@ -809,7 +821,7 @@ $('#rsBk').onclick=function(){
     var i=-1;vaults.forEach(function(v,n){if(v.salt===o.salt)i=n});if(i>-1){if(vaults[i].bio)o.bio=vaults[i].bio;vaults[i]=o}else vaults.push(o);
     saveVaults();toast('Ripristinata: sblocca di nuovo');close('#m2');lock()}catch(e){toast('Copia non valida')}
 };
-['#m1','#m2','#m3'].forEach(function(m){$(m).addEventListener('pointerdown',function(e){if(e.target===this)close(m)})});
+['#m1','#m2','#m3','#m4'].forEach(function(m){$(m).addEventListener('pointerdown',function(e){if(e.target===this)close(m)})});
 
 /* ====== mascotte nel blocco ====== */
 var T=$('#padlock'),BUB=$('#bub'),taps=0,bt=null;
@@ -903,7 +915,7 @@ CI.addEventListener('keydown',function(e){if(e.key==='Enter')send()});
 Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(c){if(c.closest('.chips'))c.onclick=function(){CI.value=c.textContent;send()}});
 
 /* ====== blocco automatico ====== */
-function lock(){if(psPend){psPend=false;persist()}pend=null;dek=null;vid=null;cur=null;entries=[];dels={};sel=null;ctxId=null;rows=[];clearInterval(syncTimer);setStat('','');close('#m1');close('#m2');close('#m3');CH.classList.add('hide');B.classList.add('hide');chatClear();clearTimeout(timer);clearTimeout(psT);showLock()}
+function lock(){if(psPend){psPend=false;persist()}pend=null;dek=null;vid=null;cur=null;entries=[];dels={};sel=null;ctxId=null;rows=[];clearInterval(syncTimer);setStat('','');close('#m1');close('#m2');close('#m3');close('#m4');CH.classList.add('hide');B.classList.add('hide');chatClear();clearTimeout(timer);clearTimeout(psT);showLock()}
 $('#lk').onclick=lock;
 function idle(){clearTimeout(timer);timer=setTimeout(lock,120000)}
 ['pointerdown','keydown'].forEach(function(ev){document.addEventListener(ev,function(){if(dek)idle()})});
