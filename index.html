@@ -79,18 +79,17 @@ input::placeholder{color:var(--soft)}
 .bbub{left:auto;right:0;transform:translateY(6px)}.bbub::after{left:auto;right:22px}.bbub.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.tile.open,.tile.squish,.tile.shake,.tile.spin,.pk.pop{animation:none}.tile,.bub,.bbub,#toast{transition:none}}
 #main{display:flex;flex-direction:column;height:100%}
-.sky{flex:none;position:relative;padding:4px 14px 0;background-image:var(--stars),radial-gradient(circle 70px at 86% 22%,rgba(255,217,59,.4),transparent 70%),radial-gradient(ellipse 52px 15px at 24% 26%,var(--cloud),transparent 72%),radial-gradient(ellipse 34px 17px at calc(24% + 28px) 20%,var(--cloud),transparent 72%),radial-gradient(ellipse 32px 14px at calc(24% - 26px) 29%,var(--cloud),transparent 72%),radial-gradient(ellipse 46px 14px at 58% 52%,var(--cloud),transparent 72%),radial-gradient(ellipse 28px 15px at calc(58% + 22px) 46%,var(--cloud),transparent 72%),linear-gradient(var(--sky1),var(--sky2))}
-.sun{position:absolute;right:26px;top:16px;width:52px;height:52px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 10px rgba(255,217,59,.28)}
-.sky>*{position:relative}.sky>.sun{position:absolute}
-.sky .lnk{color:#14290f;font-weight:600}
-:root:not([data-theme="light"]) .sky .lnk,.sky .title h2{color:inherit}
+.sky{flex:none;position:relative;padding:4px 14px 0;background-image:var(--stars),radial-gradient(circle 70px at 86% 52%,rgba(255,217,59,.4),transparent 70%),radial-gradient(ellipse 52px 15px at 24% 26%,var(--cloud),transparent 72%),radial-gradient(ellipse 34px 17px at calc(24% + 28px) 20%,var(--cloud),transparent 72%),radial-gradient(ellipse 32px 14px at calc(24% - 26px) 29%,var(--cloud),transparent 72%),radial-gradient(ellipse 46px 14px at 58% 52%,var(--cloud),transparent 72%),radial-gradient(ellipse 28px 15px at calc(58% + 22px) 46%,var(--cloud),transparent 72%),linear-gradient(var(--sky1),var(--sky2))}
+.sun{position:absolute;right:30px;top:58px;width:40px;height:40px;pointer-events:none;border-radius:50%;background:var(--sun);box-shadow:0 0 0 10px rgba(255,217,59,.28)}
+.sky>*{position:relative}.sky>.sun{position:absolute}.sky .bar{z-index:2}
+.sky .lnk{color:var(--skyink);font-weight:600}
 .bar{display:flex;align-items:center;justify-content:space-between}
-.cloud{font-size:13px;color:#14290f;opacity:.75;font-weight:600}
+.cloud{font-size:13px;color:var(--skyink);opacity:.75;font-weight:600}
 .title{display:flex;align-items:center;gap:12px;padding:0 6px 10px}
 .title img{width:44px;height:44px;border-radius:12px;background:#fff;box-shadow:0 0 0 2px #fff,0 4px 10px rgba(0,0,0,.2)}
-.title h2{margin:0;font-size:32px;font-weight:700;letter-spacing:-.5px;color:#14290f}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sky .lnk,:root:not([data-theme="light"]) .title h2,:root:not([data-theme="light"]) .cloud{color:#fff1d6}}
-.sq{padding:0 0 12px}.sq input{background:rgba(255,255,255,.75);color:#2b1a0b;min-height:42px;border-radius:12px}
+.title h2{margin:0;font-size:32px;font-weight:700;letter-spacing:-.5px;color:var(--skyink)}
+
+.sq{padding:0 0 12px}.sq input{background:var(--sqbg);color:var(--sqink);min-height:42px;border-radius:12px}.sq input::placeholder{color:var(--sqink);opacity:.6}
 .hills{height:44px;margin:-8px -14px 0;background:var(--blades) repeat-x 0 0/64px 34px,linear-gradient(180deg,transparent 0 33px,var(--grass) 33px)}
 .soil{flex:1;overflow:auto;overscroll-behavior:contain;background:repeating-linear-gradient(180deg,var(--soil1) 0 46px,var(--soil2) 46px 92px);padding:20px 14px 130px}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:20px 14px;max-width:900px;margin:0 auto}
@@ -145,8 +144,24 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
 .chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
 .chip{border:0;background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:36px;box-shadow:0 0 0 1px var(--sep)}
 .cin{display:flex;gap:8px;padding:8px;border-top:1px solid var(--sep)}.cin input{min-height:44px}.cin .btn{min-height:44px;padding:0 16px;box-shadow:none}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:rgba(43,26,11,.94);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:30;font-size:15px;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--toastbg);color:var(--toastink);padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:30;font-size:15px;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* tema: variabili aggiuntive (chiaro / scuro / automatico) */
+:root{--skyink:#14290f;--sqbg:rgba(255,255,255,.8);--sqink:#2b1a0b;--toastbg:rgba(43,26,11,.94);--toastink:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--skyink:#fff1d6;--sqbg:rgba(10,18,40,.55);--sqink:#fff1d6;--toastbg:rgba(255,241,214,.96);--toastink:#2b1a0b;color-scheme:dark}}
+:root[data-theme="dark"]{--skyink:#fff1d6;--sqbg:rgba(10,18,40,.55);--sqink:#fff1d6;--toastbg:rgba(255,241,214,.96);--toastink:#2b1a0b;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+.modal{background:rgba(0,0,0,.5)}
+.sheet,.lcard,.chat{box-shadow:0 0 0 1px var(--sep)}
+body,.sheet,.card,.group,.pk,.lcard,input,textarea{transition:background-color .25s,color .25s}
+@media (prefers-reduced-motion:reduce){body,.sheet,.card,.group,.pk,.lcard,input,textarea{transition:none}}
+/* collegamenti diretti ai siti di login */
+a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.pkw{position:relative;display:flex;min-width:0}.pkw .pk{flex:1}
+.go{position:absolute;top:12px;right:6px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:var(--acc);text-decoration:none;font-size:18px;font-weight:700;box-shadow:0 0 0 1.5px var(--sep),0 2px 5px rgba(0,0,0,.25);z-index:2}
+.go:active{transform:scale(.92)}
+.lbtn{display:flex;margin:0 16px 16px;min-height:52px}
 </style>
 </head>
 <body>
@@ -225,6 +240,9 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
     <p class="note">Il tuo nome</p>
     <div class="group"><div class="frow"><label for="nameIn">Nome</label><input id="nameIn" placeholder="Come ti chiami?" autocomplete="off" autocapitalize="words" maxlength="30"></div></div>
 
+    <p class="note">Tema</p>
+    <div class="group"><button class="row" id="tgTheme"><span class="rn" style="color:var(--acc)"></span></button></div>
+
     <p class="note">Icone</p>
     <div class="group"><button class="row" id="tgIcons"><span class="rn" style="color:var(--acc)"></span></button></div>
     <p class="note">Le icone arrivano da Google, DuckDuckGo e App Store: questi servizi vedono i nomi dei siti. Disattivale se non vuoi inviare nulla.</p>
@@ -244,7 +262,7 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="s4t">
     <div class="sh"><span style="width:60px"></span><h3 id="s4t">Sincronizza</h3><button class="lnk" id="cn4" style="font-weight:600">Fine</button></div>
     <p class="note" id="syncNote"></p>
-    <p class="note">La sincronizzazione è online e diretta: apri Patataforte sui tuoi dispositivi con la <b>stessa password principale</b> e si collegano da soli, senza database e senza file. Le modifiche passano subito, ma i dispositivi devono essere aperti nello stesso momento.</p>
+    <p class="note">La sincronizzazione è online e diretta: apri Patataforte sui tuoi dispositivi con la <b>stessa password principale</b> e si collegano da soli, senza database e senza file, passando dal relay Metered quando la rete blocca il collegamento diretto. Le modifiche passano subito, ma i dispositivi devono essere aperti nello stesso momento.</p>
     <div class="group">
       <button class="row" id="shBk"><span class="rn" style="color:var(--acc)">Esporta un file cifrato</span></button>
       <label class="row" id="impBk" for="impFile" style="cursor:pointer"><span class="rn" style="color:var(--acc)">Importa un file cifrato</span></label>
@@ -289,6 +307,15 @@ var vaults=loadVaults(),cfg=Object.assign({icons:true},rdK(CFGK)||{});
 function saveVaults(){wrK(KEY,{vaults:vaults});var m=rdK(BIOK)||{};vaults.forEach(function(v){if(v.bio)m[v.salt]=v.bio});wrK(BIOK,m)}
 function bioDrop(v){var m=rdK(BIOK)||{};delete m[v.salt];wrK(BIOK,m)}
 function saveCfg(){wrK(CFGK,cfg)}
+var THEMES=[['auto','Automatico'],['light','Chiaro'],['dark','Scuro']];
+function isDark(){var t=cfg.theme||'auto';return t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)}
+function applyTheme(){
+  var t=cfg.theme||'auto',r=document.documentElement;
+  if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
+  Array.prototype.forEach.call(document.querySelectorAll('meta[name="theme-color"]'),function(m){m.removeAttribute('media');m.setAttribute('content',isDark()?'#10224a':'#7ccbff')});
+}
+applyTheme();
+try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(){if((cfg.theme||'auto')==='auto')applyTheme()})}catch(e){}
 
 var te=new TextEncoder(),td=new TextDecoder();
 function b64(u){var s='';u=new Uint8Array(u);for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
@@ -356,7 +383,15 @@ async function doSync(){
 }
 /* ====== sincronizzazione online diretta: da dispositivo a dispositivo, senza database né file ======
    I dispositivi con la stessa password si trovano da soli e si scambiano la cassaforte già cifrata. */
-var ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'turn:eu-0.turn.peerjs.com:3478',username:'peerjs',credential:'peerjsp'},{urls:'turn:us-0.turn.peerjs.com:3478',username:'peerjs',credential:'peerjsp'}],P2PN=4,p2pBuf={};
+/* Server di relay Metered (STUN/TURN): aiutano i dispositivi a collegarsi anche con reti mobili o aziendali.
+   Le stesse credenziali valgono per tutti i dispositivi/account che aprono Patataforte. */
+var METERED={user:'13e5742f1221baa2cb7f9853',cred:'u7JM+6LfaF60RFAR',host:'global.relay.metered.ca'};
+var ICE=[{urls:'stun:stun.relay.metered.ca:80'},
+ {urls:'turn:'+METERED.host+':80',username:METERED.user,credential:METERED.cred},
+ {urls:'turn:'+METERED.host+':80?transport=tcp',username:METERED.user,credential:METERED.cred},
+ {urls:'turn:'+METERED.host+':443',username:METERED.user,credential:METERED.cred},
+ {urls:'turns:'+METERED.host+':443?transport=tcp',username:METERED.user,credential:METERED.cred},
+ {urls:'stun:stun.l.google.com:19302'}],P2PN=4,p2pBuf={};
 var p2p={ws:null,pcs:{},rid:'',slot:-1,hb:0,rt:0,tk:'',waiter:null};
 function p2pN(){var n=0;for(var k in p2p.pcs){var c=p2p.pcs[k];if(c.dc&&c.dc.readyState==='open')n++}return n}
 function p2pStat(){var n=p2pN();setStat(n?'Online: collegato a '+n+' dispositivo'+(n>1?'i':'')+'. Le modifiche passano subito.':'Online: in attesa degli altri dispositivi. Apri Patataforte anche lì con la stessa password.',n?'☁ '+n:'☁')}
@@ -766,7 +801,11 @@ function renderField(){
     if(e.ui&&e.ui.color)b.style.borderTopColor=e.ui.color;
     b.appendChild(ic);b.appendChild(el('b','',e.site));
     b.appendChild(el('small','',e.accounts.length>1?e.accounts.length+' account':(e.accounts[0].email||'Nessuna email')));
-    b.onclick=function(){openDetail(e)};g.appendChild(b);
+    b.onclick=function(){openDetail(e)};
+    var w=el('div','pkw');w.appendChild(b);
+    var lu=loginUrl(e);
+    if(lu){var a=el('a','go','↗');a.href=lu;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Apri il login di '+e.site);a.title='Vai al login';a.onclick=function(ev){ev.stopPropagation()};w.appendChild(a)}
+    g.appendChild(w);
   });
   popE=null;box.appendChild(g);
 }
@@ -778,12 +817,16 @@ function drow(label,val,mono,btns){
   return r;
 }
 /* link alla pagina di accesso del sito: solo http/https, mai altri tipi di indirizzo */
+var LOGIN={netflix:'https://www.netflix.com/login',gmail:'https://mail.google.com/',youtube:'https://accounts.google.com/ServiceLogin?service=youtube',google:'https://accounts.google.com/',amazon:'https://www.amazon.it/gp/sign-in.html',prime:'https://www.primevideo.com/',facebook:'https://www.facebook.com/login',instagram:'https://www.instagram.com/accounts/login/',tiktok:'https://www.tiktok.com/login',twitter:'https://x.com/i/flow/login',icloud:'https://www.icloud.com/',apple:'https://appleid.apple.com/sign-in',outlook:'https://outlook.live.com/mail/',xbox:'https://login.live.com/',microsoft:'https://login.live.com/',linkedin:'https://www.linkedin.com/login',spotify:'https://accounts.spotify.com/login',paypal:'https://www.paypal.com/signin',github:'https://github.com/login',discord:'https://discord.com/login',whatsapp:'https://web.whatsapp.com/',telegram:'https://web.telegram.org/',ebay:'https://www.ebay.it/signin/',disney:'https://www.disneyplus.com/login',steam:'https://store.steampowered.com/login/',nintendo:'https://accounts.nintendo.com/',twitch:'https://www.twitch.tv/login',reddit:'https://www.reddit.com/login/',pinterest:'https://www.pinterest.com/login/',snapchat:'https://accounts.snapchat.com/',dropbox:'https://www.dropbox.com/login',adobe:'https://account.adobe.com/',zoom:'https://zoom.us/signin',airbnb:'https://www.airbnb.it/login',booking:'https://account.booking.com/sign-in',yahoo:'https://login.yahoo.com/'};
+function knownLogin(e){var u=e.ui||{};if(cleanDomain(u.domain))return'';var k=nk(e.site);for(var n in LOGIN)if(k.indexOf(n)>-1)return LOGIN[n];return''}
+function hasLogin(e){var u=e.ui||{};return!!(String(u.login||'').trim()||knownLogin(e))}
 function loginUrl(e){
   var u=e.ui||{},l=String(u.login||'').trim();
   if(l){
     if(!/^[a-z][a-z0-9+.-]*:/i.test(l))l='https://'+l;
     try{var x=new URL(l);if(x.protocol==='https:'||x.protocol==='http:')return x.href}catch(err){}
   }
+  var kl=knownLogin(e);if(kl)return kl;
   var d=domainOf(e,false);return d?'https://'+d+'/':'';
 }
 function openDetail(e){sel=e;renderDetail();open('#m3')}
@@ -795,7 +838,8 @@ function renderDetail(){
   var lu=loginUrl(sel);
   if(lu){
     var lc=el('div','card'),shown=lu.replace(/^https?:\/\//,'').replace(/\/$/,'');
-    lc.appendChild(drow((sel.ui&&sel.ui.login)?'Pagina di accesso':'Sito',shown,false,[['Apri',function(){var w=window.open(lu,'_blank','noopener,noreferrer');if(!w)location.href=lu}]]));
+    var lr=drow(hasLogin(sel)?'Pagina di accesso':'Sito',shown,false,[]),la=el('a','lnk','Apri ↗');
+    la.href=lu;la.target='_blank';la.rel='noopener noreferrer';lr.appendChild(la);lc.appendChild(lr);
     d.appendChild(lc);
   }
   sel.accounts.forEach(function(a){
@@ -804,6 +848,8 @@ function renderDetail(){
     c.appendChild(drow('Password','••••••••••',true,[
       ['Mostra',function(v,b){shown=!shown;v.textContent=shown?a.pass:'••••••••••';b.textContent=shown?'Nascondi':'Mostra'}],
       ['Copia',function(){copy(a.pass,'Password copiata');bsay('Copiata! Non farla vedere a nessuno')}]]));
+    if(lu){var go=el('a','btn lbtn','Copia password e vai al login ↗');go.style.margin='8px 16px 12px';go.href=lu;go.target='_blank';go.rel='noopener noreferrer';
+      go.onclick=function(){copy(a.pass,'Password copiata: incollala nel login')};c.appendChild(go)}
     c.appendChild(drow('','',false,[['Modifica',function(){openForm(sel,false)}],['Elimina',function(v,x){
       if(!x.armed){x.armed=1;x.textContent='Tocca per confermare';setTimeout(function(){x.armed=0;x.textContent='Elimina'},3500);return}
       var now=Date.now();dels[a.id]=now;sel.t=now;
@@ -916,11 +962,13 @@ async function doInstall(){if(!dip)return;dip.prompt();try{await dip.userChoice}
 $('#instBtn').onclick=doInstall;$('#inst').onclick=doInstall;
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(function(){});
 
+function themeTxt(){var n=THEMES.filter(function(x){return x[0]===(cfg.theme||'auto')})[0];$('#tgTheme .rn').textContent='Tema: '+n[1]}
+$('#tgTheme').onclick=function(){var i=0;THEMES.forEach(function(x,k){if(x[0]===(cfg.theme||'auto'))i=k});cfg.theme=THEMES[(i+1)%THEMES.length][0];saveCfg();applyTheme();themeTxt()};
 function icoTxt(){$('#tgIcons .rn').textContent=cfg.icons?'Icone da internet: attive':'Icone da internet: disattivate'}
 $('#tgIcons').onclick=function(){cfg.icons=!cfg.icons;saveCfg();icoTxt();render()};
 $('#set').onclick=function(){
   pend=null;bioUI();$('#bioNote').textContent='';$('#bk').value='';
-  icoTxt();updInst();$('#nameIn').value=cfg.name||'';
+  icoTxt();themeTxt();updInst();$('#nameIn').value=cfg.name||'';
   open('#m2');
 };
 $('#cn2').onclick=function(){close('#m2')};
