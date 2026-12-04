@@ -68,6 +68,10 @@ input::placeholder{color:var(--soft)}
 #welcome.show .bub{opacity:1;transform:translate(-50%,0)}
 @keyframes wpop{0%{transform:translateY(110px) scale(.5);opacity:0}55%{opacity:1}100%{transform:none;opacity:1}}
 @keyframes wwave{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-5px)}}
+.whand{position:absolute;right:-30px;top:-10px;font-size:50px;line-height:1;transform-origin:70% 75%;opacity:0;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3));animation:hin .3s .8s forwards,hwave 1.3s ease-in-out 1s infinite}
+@keyframes hin{to{opacity:1}}
+@keyframes hwave{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(18deg)}40%{transform:rotate(-10deg)}50%{transform:rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.whand{animation:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){#welcome .tile{animation:none}#welcome,#welcome .bub{transition:none}}
 .lcard{background-image:var(--paper);background-size:160px 160px;outline:2px dashed rgba(122,78,42,.32);outline-offset:-9px}
 .lcard h1{font-weight:800;letter-spacing:-.4px;text-shadow:0 2px 0 rgba(255,217,59,.55)}
@@ -273,7 +277,7 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
   </div>
 </div>
 
-<section id="welcome" class="hide" aria-live="polite"><div class="mw"><div class="bub" id="wbub" role="status"></div><div class="tile" id="wtile"><img id="wimg" alt="La patata ti saluta"></div></div></section>
+<section id="welcome" class="hide" aria-live="polite"><div class="mw"><div class="bub" id="wbub" role="status"></div><div class="tile" id="wtile"><img id="wimg" alt="La patata ti saluta"></div><div class="whand" aria-hidden="true">👋</div></div></section>
 
 <div class="modal hide" id="m4">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="s4t">
@@ -618,6 +622,7 @@ $('#go').onclick=async function(){
     if(o.ok){
       if(o.merged)toast('Ho unito la copia importata alla tua patataforte');
       else if(creating)toast('Questa password apre già una patataforte: l’ho aperta.');
+      if(cur&&cur.bio&&cur.bio.stale)await autoRenew();
       await enter();return;
     }
     if(creating){await createVault(pw);await enter();return}
@@ -659,7 +664,8 @@ $('#linkFile').onchange=function(){
 var pend=null,holdN=0;
 /* mentre il sistema mostra impronta, condivisione ecc. l’app non si blocca da sola */
 function hold(){holdN++;var d=false;return function(){if(d)return;d=true;setTimeout(function(){holdN--},2000)}}
-function bioErr(e){
+function bioErr(e){var m=bioErr0(e),n=e&&e.name;return(n&&m.indexOf('['+n+']')<0)?m+' ['+n+']':m}
+function bioErr0(e){
   var n=(e&&e.name)||'Errore';
   if(n==='NotAllowedError')return 'Sblocco biometrico annullato o non riconosciuto. Riprova oppure scrivi la password.';
   if(n==='SecurityError')return 'Il browser non permette lo sblocco biometrico qui. Apri l’app da un indirizzo https (non da un file o da http), oppure usa la password.';
@@ -692,6 +698,8 @@ async function bioKey(b){
   if(b.mode==='gate'){await assertUV(unb(b.id),b.tr);var k=await idbGet(b.kid);if(!k)throw {name:'nokey'};return k}
   return prfKey(unb(b.id),unb(b.salt),b.tr);
 }
+async function renewBio(){var rk=await bioKey(cur.bio),rraw=await crypto.subtle.exportKey('raw',dek);cur.bio.wrap=await enc(rk,new Uint8Array(rraw));delete cur.bio.stale;saveVaults()}
+async function autoRenew(){var rel=hold();try{await renewBio();toast('Impronta riattivata')}catch(e){}finally{rel()}}
 function bioLabel(){if(pend)return 'Conferma con impronta o volto';if(!cur||!cur.bio)return 'Attiva impronta o volto';return cur.bio.stale?'Riattiva impronta o volto':'Disattiva impronta o volto'}
 function bioUI(){$('#enBio .rn').textContent=bioLabel();$('#offBio').classList.toggle('hide',!(cur&&cur.bio&&cur.bio.stale&&!pend))}
 function bioRemove(v){var b=v.bio;if(b&&b.kid)idbDel(b.kid).catch(function(){});delete v.bio;bioDrop(v)}
@@ -839,7 +847,7 @@ function renderField(){
     if(e.ui&&e.ui.color)b.style.borderTopColor=e.ui.color;
     b.appendChild(ic);b.appendChild(el('b','',e.site));
     b.appendChild(el('small','',e.accounts.length>1?e.accounts.length+' account':(e.accounts[0].email||'Nessuna email')));
-    b.onclick=function(){openDetail(e)};
+    b.onclick=function(){openDetail(e)};b._e=e;
     g.appendChild(b);
   });
   popE=null;box.appendChild(g);
@@ -1065,7 +1073,16 @@ $('#rsBk').onclick=function(){
     var i=-1;vaults.forEach(function(v,n){if(v.salt===o.salt)i=n});if(i>-1){if(vaults[i].bio)o.bio=vaults[i].bio;vaults[i]=o}else vaults.push(o);
     saveVaults();toast('Ripristinata: sblocca di nuovo');close('#m2');lock()}catch(e){toast('Copia non valida')}
 };
-['#m1','#m2','#m3','#m4'].forEach(function(m){$(m).addEventListener('pointerdown',function(e){if(e.target===this)close(m)})});
+/* se tocchi un’altra password dietro la scheda aperta, passi direttamente a quella */
+function jumpTo(ev){
+  var m=$('#m3');m.style.pointerEvents='none';
+  var t=document.elementFromPoint(ev.clientX,ev.clientY);m.style.pointerEvents='';
+  var pk=t&&t.closest?t.closest('.pk'):null;
+  if(pk&&pk._e&&pk._e!==sel){openDetail(pk._e);var sh=document.querySelector('#m3 .sheet');if(sh)sh.scrollTop=0;return true}
+  return false;
+}
+function swallowClick(){var f=function(ev){ev.stopPropagation();ev.preventDefault()};document.addEventListener('click',f,true);setTimeout(function(){document.removeEventListener('click',f,true)},350)}
+['#m1','#m2','#m3','#m4'].forEach(function(m){$(m).addEventListener('pointerdown',function(e){if(e.target!==this)return;if(m==='#m3'&&jumpTo(e)){swallowClick();return}close(m);swallowClick()})});
 
 /* ====== mascotte nel blocco ====== */
 var T=$('#padlock'),BUB=$('#bub'),taps=0,bt=null;
@@ -1113,8 +1130,27 @@ var JOKES=[
  'Cosa dice un 5 a un 6? “Sei sempre un passo avanti!”',
  'Cosa dice la luna alla patata? “Brilli di luce... propria, nonostante la buccia.”'
 ];
-var bag=[],lastJ='';
-function joke(){if(!bag.length){bag=JOKES.slice().sort(function(){return Math.random()-.5});if(bag[bag.length-1]===lastJ&&bag.length>1){var x=bag.pop();bag.unshift(x)}}lastJ=bag.pop();return lastJ}
+var JK={
+ pt:['Come si chiama la patata più elegante? Patata duchessa!','Cosa dice una patata al purè? “Tu sì che sai farti schiacciare dagli impegni!”','Perché le patate vanno d’accordo con tutti? Perché si accontentano sempre del contorno.','Cosa fa una patata quando vince una gara? Esulta: “Ho il tubero d’oro!”','Come si chiama una patata che fa ginnastica? Patata sportiva: ha già la buccia tonica.','Perché la patata è andata dal parrucchiere? Aveva troppi germogli ribelli.','Cosa dice una patata alla carota? “Tu stai sempre a testa in su, io preferisco il profilo basso.”','Cosa fa una patata quando è in ritardo? Corre il più veloce possibile, ma rotola.','Perché le patate non vanno in vacanza al mare? Perché alla sabbia preferiscono la terra.','Come si chiama la patata più curiosa? Ficcanaso: ha gli occhi dappertutto.','Cosa dice una patata nuova a una vecchia? “Non preoccuparti, anche tu hai messo i germogli!”','Qual è la serie preferita dalle patate? “Sotto terra con stile”.','Come si saluta una patata inglese? “Hello, Potato!”','Cosa dice una patata saggia? “Chi va piano, va sano e va sottoterra.”','Perché la patata ha vinto il premio simpatia? Perché è la regina dei tuberi e dei cuori.'],
+ pw:['Perché la password è andata in palestra? Per diventare più forte.','Qual è la password preferita dai fantasmi? Bu123.','Cosa dice una password a un hacker? “Provaci pure: ho dodici caratteri e un brutto carattere.”','Perché non bisogna dire la password a nessuno? Perché un segreto in due non è più un segreto, è una chat.','Qual è il colmo per un lucchetto? Non avere mai la chiave giusta al momento giusto.','Cosa fa una password lunga? Allunga la vita ai tuoi account.','Perché la password “1234” si sente sola? Perché tutti la conoscono ma nessuno la rispetta.','Cosa dice un hacker alla patataforte? “Sei troppo dura da scartare!”','Qual è la password dei pigri? “password”. E la usano davvero.','Perché il lucchetto è così serio? Perché ha tante chiavi di lettura.','Cosa risponde una password se le chiedi l’età? “Non si chiede, ma ho cambiato maiuscola ieri.”','Qual è la password di una tartaruga? Lenta4ever.','Perché la chiave è sempre ottimista? Perché apre ogni porta e anche qualche speranza.','Cosa dice una password a un sito? “Stai tranquillo, resto tra noi.”','Come si chiama il custode più simpatico? Il patata-custode!'],
+ tech:['Perché il computer ha freddo? Perché ha lasciato Windows aperto.','Cosa dice un telefono scarico? “Ho bisogno di una pausa... carica!”','Perché il programmatore è andato al mare? Per fare un po’ di surf sul web.','Cosa fa il wifi quando è triste? Perde il segnale.','Cosa dice il computer al mouse? “Sei sempre in mezzo ai clic!”','Come si chiama un robot cameriere? Un servo-ordinato.','Perché il tablet è un ottimo amico? Perché ha sempre una schermata di conforto.','Perché la batteria è sempre stressata? Perché vive al 1%.','Cosa dice un’app a un’altra? “Aggiornati, che il mondo va avanti!”','Qual è il colmo per un ingegnere? Perdere il filo del caricabatterie.','Perché il ragno è bravissimo col computer? Perché ha un sito web tutto suo.','Cosa fa un file quando ha paura? Si comprime.'],
+ farm:['Cosa dice un contadino al trattore? “Non farmi arare le scatole!”','Perché le galline non usano il telefono? Perché preferiscono il coccodè.','Cosa fa una mucca in ufficio? Muuuove le carte.','Perché il pomodoro non litiga mai? Perché è sempre maturo.','Cosa dice un cetriolo a un altro? “Cetrioli di vederti!”','Perché l’uva è sempre in compagnia? Perché sta in grappolo.','Cosa dice la lattuga all’olio? “Tu mi condisci la vita!”','Come si chiama una pecora che balla? Baaa-llerina!','Cosa dice una zucca saggia? “Chi ha testa la porta con stile, anche se è vuota.”','Qual è il colmo per uno spaventapasseri? Non spaventarsi mai neanche di notte.'],
+ fun:['Perché il libro è andato dal dentista? Aveva una carie tra le pagine.','Cosa dice il gelato al sole? “Non mi lasciare, mi sciolgo!”','Come si chiama un cane mago? Labracadabra!','Qual è il colmo per un orologio? Non avere mai tempo.','Qual è l’animale più antico? La zebra: è in bianco e nero.','Cosa dice l’astronauta quando torna sulla Terra? “Che bello, di nuovo con i piedi per terra!”','Cosa dice la matita alla gomma? “Senza di te sarei perfetta... e invece sbaglio.”','Cosa fa uno scheletro al ristorante? Aspetta una costoletta.','Perché la luna è sempre in forma? Perché fa le fasi ogni giorno.','Qual è il colmo per un pescatore? Prendere un raffreddore e dover stare a letto in rete.']
+};
+(function(){
+  var all=JOKES.slice();
+  JK.pt=JK.pt.concat(JOKES.filter(function(j){return /patat/i.test(j)}));
+  JK.pw=JK.pw.concat(JOKES.filter(function(j){return /password|hacker|lucchett|chiave|serratur/i.test(j)}));
+  Object.keys(JK).forEach(function(k){JK[k].forEach(function(j){if(all.indexOf(j)<0)all.push(j)})});
+  JOKES=all;
+})();
+var RID=[['Cresco sottoterra, ho tanti occhi ma non ci vedo e, se mi schiacci, divento purè. Chi sono?','La patata!'],['Più sono lunga e più sono forte, ma se mi dimentichi sei nei guai. Cosa sono?','La password!'],['Ho molti tasti ma non apro nessuna porta. Cosa sono?','La tastiera!'],['Più è grande e meno si vede. Cos’è?','Il buio!'],['Cade sempre ma non si fa mai male. Cos’è?','La pioggia!'],['Ha le gambe ma non cammina. Cos’è?','Il tavolo!'],['Si rompe appena lo nomini. Cos’è?','Il silenzio!'],['Ha una chiave ma non apre porte, ha le corde ma non è un ragno. Cos’è?','Il pianoforte!'],['Più ne togli e più diventa grande. Cos’è?','Un buco!'],['Sale e scende ma non si muove mai. Cos’è?','Le scale!']];
+var bags={},lastRid=null,lastJ='';
+function joke(cat){
+  var ok=cat&&JK[cat],src=ok?JK[cat]:JOKES,k=ok?cat:'all',b=bags[k];
+  if(!b||!b.length){b=bags[k]=src.slice().sort(function(){return Math.random()-.5});if(b.length>1&&b[b.length-1]===lastJ){var x=b.pop();b.unshift(x)}}
+  lastJ=b.pop();return lastJ;
+}
 function say(t){BUB.textContent=t;BUB.classList.add('on');clearTimeout(bt);bt=setTimeout(function(){BUB.classList.remove('on')},Math.max(2600,t.length*65))}
 function anim(c){T.classList.remove('squish','shake','spin');void T.offsetWidth;T.classList.add(c)}
 T.addEventListener('animationend',function(){T.classList.remove('squish','shake','spin')});
@@ -1132,7 +1168,7 @@ function follow(e){if(B.classList.contains('hide')||B.contains(e.target)||CH.con
   tx=Math.max(4,Math.min(window.innerWidth-76,e.clientX+22));ty=Math.max(4,Math.min(window.innerHeight-76,e.clientY+22));
   if(reduce){bx=tx;by=ty;bset()}else if(!raf)raf=requestAnimationFrame(loop)}
 function bsay(t){BB.textContent=t;BB.classList.add('on');clearTimeout(bbt);bbt=setTimeout(function(){BB.classList.remove('on')},Math.max(3200,t.length*65))}
-var GREET=['Ciao {n}! Che bello rivederti!','Bentornato {n}! Il campo ti aspettava','Eilà {n}! Ho tenuto al caldo le tue password','Patata-saluti, {n}!','Ehi {n}, qui sotto terra è tutto al sicuro','Ciao {n}! Oggi pianti qualcosa di nuovo?','Sono spuntata apposta per salutarti, {n}!','{n}, il tuo campo è in ordine!','Salve {n}! Ho fatto la guardia tutta la notte','Buone notizie {n}: nessuno ha toccato le tue patate!','Toc toc, {n}! Sono io, la patata!','Eccomi {n}, croccante e pronta!'];
+var GREET=['Ciao {n}! Che bello rivederti!','Bentornato {n}! Il campo ti aspettava','Eilà {n}! Ho tenuto al caldo le tue password','Patata-saluti, {n}!','Ehi {n}, qui sotto terra è tutto al sicuro','Ciao {n}! Oggi pianti qualcosa di nuovo?','Sono spuntata apposta per salutarti, {n}!','{n}, il tuo campo è in ordine!','Salve {n}! Ho fatto la guardia tutta la notte','Buone notizie {n}: nessuno ha toccato le tue patate!','Toc toc, {n}! Sono io, la patata!','Eccomi {n}, croccante e pronta!','Ehi {n}! Sono rotolata fin qui per te','Tutto tranquillo, {n}: i ladri non passano di qui','Ciao {n}! Hai portato le password o devo preoccuparmi?','Benvenuto nel campo, {n}!','Mi hai svegliata dal pisolino, {n}, ma sono contenta!','Ecco il tuo tubero preferito, {n}!','{n}, che bello! Stavo contando le tue password','Hop, {n}! Sono spuntata dal terreno','Che puntualità, {n}! Il raccolto è pronto'];
 var wLast=-1,wTimer=null;
 function pickGreet(){
   var h=new Date().getHours(),n=cfg.name||'amico';
@@ -1160,7 +1196,14 @@ function chatClear(){CL.textContent=''}
 function reply(q){
   var s=q.toLowerCase(),m;
   if(/ciao|buongiorno|buonasera|salve|hey/.test(s))return pick(['Ciao! Come va il raccolto?','Ehi! Pronto a piantare qualche password?']);
-  if(/barzelletta|ridere|scherz|battuta|altra|ancora|divertimi/.test(s))return joke();
+  if(/indovinell/.test(s)){var r=RID[Math.floor(Math.random()*RID.length)];lastRid=r;return 'Indovinello: '+r[0]+' (scrivi “risposta” per scoprirla)'}
+  if(/rispost|soluzion|non lo so|mi arrendo/.test(s)&&lastRid){var an=lastRid[1];lastRid=null;return 'La risposta è: '+an}
+  if(/barzelletta|ridere|scherz|battuta|altra|ancora|divertimi/.test(s)){var c=/patat/.test(s)?'pt':/password|sicurezz|hacker|segret|lucchett|chiav/.test(s)?'pw':/computer|tecnolog|programm|telefon|internet|wifi/.test(s)?'tech':/campagna|orto|contadin|verdur|frutta|cibo|cucina|animal/.test(s)?'farm':'';return joke(c)}
+  if(/come stai|come va|tutto bene/.test(s))return pick(['Benissimo: sono sottoterra e al fresco!','Croccante e in forma, grazie! E tu?','Un po’ rotonda, ma felice.']);
+  if(/chi sei|come ti chiami|il tuo nome/.test(s))return 'Sono la patata custode: proteggo le tue password sottoterra.';
+  if(/ti voglio bene|sei forte|bravo|bravissim|grande|ti adoro/.test(s))return pick(['Mi fai arrossire... la buccia!','Anch’io ti voglio bene, padrone del campo!','Che bello sentirselo dire, sto per andare in purè dall’emozione!']);
+  if(/buonanotte|a domani|arrivederci|ci vediamo/.test(s))return pick(['Buonanotte! Io sto qui a fare la guardia.','A presto! Il campo ti aspetta.','Sogni d’oro... e di patate!']);
+  if(/fame|mangi|cucina|ricetta/.test(s))return 'Sono una patata: meglio non parlare di forni e friggitrici!';
   if(/genera|nuova password|crea.*password/.test(s)){var p=genPw();copy(p,'Password copiata');return 'Ecco una password fresca di campo, già copiata: '+p+'. Per salvarla usa “Pianta una password”.'}
   if(/quant/.test(s)){var a=entries.reduce(function(x,e){return x+e.accounts.length},0);return 'Nel campo ci sono '+entries.length+(entries.length===1?' blocco':' blocchi')+' e '+a+(a===1?' account.':' account.')}
   if(/blocca|chiudi il campo/.test(s)){setTimeout(lock,700);return 'Chiudo il cancello del campo. A dopo!'}
