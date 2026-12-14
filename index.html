@@ -222,6 +222,16 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
 #bprev .pk{width:100%;cursor:default;pointer-events:none}
 /* schermi stretti: il pulsante “Pianta” lascia spazio alla mascotte, niente sovrapposizioni */
 @media (max-width:560px){.plant{left:16px;right:92px;transform:none;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plant:active{transform:translateY(3px)}}
+/* ===== schede: salgono dal basso, alla chiusura scendono ===== */
+.modal:not(.hide){animation:mdIn .25s ease-out both}
+.modal:not(.hide) .sheet{animation:shUp .34s cubic-bezier(.2,.9,.3,1) both}
+.modal.closing{animation:mdOut .27s ease-in forwards;pointer-events:none}
+.modal.closing .sheet{animation:shDown .27s cubic-bezier(.5,0,.8,.4) forwards}
+@keyframes mdIn{from{opacity:0}}
+@keyframes mdOut{to{opacity:0}}
+@keyframes shUp{from{transform:translateY(100%)}}
+@keyframes shDown{to{transform:translateY(100%)}}
+@media (prefers-reduced-motion:reduce){.modal:not(.hide),.modal:not(.hide) .sheet{animation:none}}
 </style>
 </head>
 <body>
@@ -391,7 +401,8 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
     <p class="note">4 · Codice QR</p>
     <div class="group"><button class="row" id="syQr"><span class="rn" style="color:var(--acc)">🔳 Mostra il codice QR</span></button></div>
     <div class="hide" id="qrBox" style="margin:10px 16px 0;text-align:center"><canvas id="qrCv" style="width:100%;max-width:520px;background:#fff;border-radius:14px;image-rendering:pixelated" aria-label="Codice QR della copia"></canvas></div>
-    <p class="note">Inquadralo con la fotocamera dell’altro dispositivo: si apre Patataforte e la copia arriva da sola. Va bene per poche decine di password; se sono troppe usa un altro metodo.</p>
+    <div class="hide" id="qrInfo" style="margin:10px 16px 0;text-align:center"><div id="qrCnt" style="font-weight:600;margin-bottom:6px"></div><div style="display:flex;gap:8px;justify-content:center"><button class="btn ghost" id="qrPrev" aria-label="Parte precedente" style="padding:0 18px">⏮</button><button class="btn ghost" id="qrPlay" style="padding:0 18px">⏸ Pausa</button><button class="btn ghost" id="qrNext" aria-label="Parte successiva" style="padding:0 18px">⏭</button></div></div>
+    <p class="note">Inquadralo con la fotocamera dell’altro dispositivo: si apre Patataforte e la copia arriva da sola. Se le password sono tante il codice cambia da solo, a parti: sull’altro dispositivo tocca «Scansiona un codice QR» qui nell’app e tieni la fotocamera puntata finché ha ricevuto tutte le parti (l’ordine non conta).</p>
 
     <p class="note">Sull’altro dispositivo</p>
     <div class="group">
@@ -418,7 +429,7 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
   <div class="cin"><input id="cin" placeholder="Scrivi alla patata" autocomplete="off" aria-label="Messaggio"><button class="btn" id="csend">Invia</button></div>
 </div>
 <div id="toast" role="status"></div>
-<div id="scan" class="hide" style="position:fixed;inset:0;z-index:80;background:#000;display:flex;flex-direction:column"><video id="scanV" playsinline muted style="flex:1;min-height:0;width:100%;object-fit:cover"></video><div style="padding:14px;text-align:center;color:#fff;background:#000"><span id="scanHint">Inquadra il codice QR dell’altro dispositivo</span><br><button class="btn" id="scanX" style="margin-top:10px;padding:0 28px">Annulla</button></div></div>
+<div id="scan" class="hide" style="position:fixed;inset:0;z-index:80;background:#000;display:flex;flex-direction:column"><video id="scanV" playsinline muted style="flex:1;min-height:0;width:100%;object-fit:cover"></video><div style="padding:14px;text-align:center;color:#fff;background:#000"><span id="scanHint">Inquadra il codice QR dell’altro dispositivo</span><div id="scanBar" class="hide" style="height:8px;background:#333;border-radius:4px;margin:10px auto 0;max-width:280px;overflow:hidden"><i id="scanFill" style="display:block;height:100%;width:0;background:#7fd36b;transition:width .2s"></i></div><button class="btn" id="scanX" style="margin-top:10px;padding:0 28px">Annulla</button></div></div>
 <input type="file" id="fileIn" class="hide" aria-hidden="true" tabindex="-1">
 
 <script>
@@ -648,15 +659,47 @@ function qrDraw(cv,q,px){var Q=4,n=q.size+2*Q;cv.width=cv.height=n*px;var g=cv.g
 
 /* metodo 4: codice QR. Contiene un link: la fotocamera lo apre e la copia arriva da sola; dove c’è, l’app lo legge anche da sola */
 function qrUrl(t){return location.href.split('#')[0]+'#q='+t.slice(4)}
+var qrAnim=null;
+function qrStopAnim(){if(qrAnim){clearInterval(qrAnim.t);qrAnim=null}}
+function qrHide(){qrStopAnim();var b=$('#qrBox');if(b)b.classList.add('hide');var i=$('#qrInfo');if(i)i.classList.add('hide');var c=$('#qrCv');if(c)c.width=c.height=1}
+/* tante password: la copia si divide in parti, ognuna è un codice QR; il codice cambia da solo e l’altro dispositivo le raccoglie tutte */
+function qrParts(t){
+  var body=t.slice(4),base=location.href.split('#')[0],N=360,n=Math.ceil(body.length/N),sid=Math.random().toString(36).slice(2,6)||'x1',out=[],i;
+  for(i=0;i<n;i++)out.push(base+'#p='+sid+'.'+(i+1)+'.'+n+'.'+body.slice(i*N,(i+1)*N));
+  return out;
+}
+function qrShowPart(i){
+  if(!qrAnim)return;qrAnim.i=i;qrDraw($('#qrCv'),qrAnim.qs[i],6);
+  $('#qrCnt').textContent='Parte '+(i+1)+' di '+qrAnim.qs.length;
+}
+function qrPlayLbl(){var p=$('#qrPlay');if(p&&qrAnim)p.textContent=qrAnim.pause?'▶ Riprendi':'⏸ Pausa'}
 async function showQr(){
   var box=$('#qrBox');
-  if(!box.classList.contains('hide')){box.classList.add('hide');return}
+  if(!box.classList.contains('hide')){qrHide();return}
   var t=await copyReady();if(!t)return;
-  var q=qrMake(Array.prototype.slice.call(te.encode(qrUrl(t))));
-  if(!q){toast('Troppe password per un solo codice QR: usa un altro metodo');return}
-  qrDraw($('#qrCv'),q,6);box.classList.remove('hide');
+  var u=qrUrl(t),ub=Array.prototype.slice.call(te.encode(u));
+  if(ub.length<=700){
+    var q=qrMake(ub);
+    if(q){qrDraw($('#qrCv'),q,6);box.classList.remove('hide');$('#qrInfo').classList.add('hide');return}
+  }
+  toast('Preparo i codici QR…');
+  await new Promise(function(r){setTimeout(r,30)});
+  var ps=qrParts(t),qs=[],i,q2;
+  for(i=0;i<ps.length;i++){
+    q2=qrMake(Array.prototype.slice.call(te.encode(ps[i])));
+    if(!q2){toast('Non riesco a creare i codici QR: usa un altro metodo');return}
+    qs.push(q2);
+  }
+  qrStopAnim();
+  qrAnim={qs:qs,i:0,pause:false,t:null};
+  box.classList.remove('hide');$('#qrInfo').classList.remove('hide');
+  qrShowPart(0);qrPlayLbl();
+  qrAnim.t=setInterval(function(){if(qrAnim&&!qrAnim.pause)qrShowPart((qrAnim.i+1)%qrAnim.qs.length)},1400);
+  toast(qs.length+' parti: tieni il telefono fermo mentre l’altro le legge');
 }
-function qrHide(){var b=$('#qrBox');if(b)b.classList.add('hide');var c=$('#qrCv');if(c)c.width=c.height=1}
+$('#qrPrev').onclick=function(){if(!qrAnim)return;qrAnim.pause=true;qrPlayLbl();qrShowPart((qrAnim.i+qrAnim.qs.length-1)%qrAnim.qs.length)};
+$('#qrNext').onclick=function(){if(!qrAnim)return;qrAnim.pause=true;qrPlayLbl();qrShowPart((qrAnim.i+1)%qrAnim.qs.length)};
+$('#qrPlay').onclick=function(){if(!qrAnim)return;qrAnim.pause=!qrAnim.pause;qrPlayLbl()};
 /* ====== lettore di codici QR in JavaScript ======
    Safari su iPad non ha il lettore di codici integrato (BarcodeDetector): questo lo sostituisce.
    Legge i codici QR creati da questa app (correzione L, modalità byte), anche inclinati, storti o un po’ sfocati. */
@@ -923,14 +966,22 @@ function qdFromVideo(v,cv,cx){
   for(i=0,j=0;j<g.length;j++,i+=4)g[j]=(im[i]*77+im[i+1]*150+im[i+2]*29)>>8;
   return qdDecode(g,w,h)||'';
 }
-var scanStream=null,scanT=null,scanRel=null,scanHT=null;
-function scanStop(){clearTimeout(scanT);scanT=null;clearTimeout(scanHT);scanHT=null;if(scanStream){scanStream.getTracks().forEach(function(x){x.stop()});scanStream=null}var v=$('#scanV');try{v.pause()}catch(e){}v.srcObject=null;$('#scan').classList.add('hide');if(scanRel){scanRel();scanRel=null}}
+var scanStream=null,scanT=null,scanRel=null,scanHT=null,gotP=null;
+/* raccoglie le parti di un QR a più codici, in qualunque ordine; restituisce il testo completo quando ci sono tutte */
+function partAdd(sid,i,n,ch){
+  if(!gotP||gotP.sid!==sid||gotP.n!==n)gotP={sid:sid,n:n,c:{},k:0};
+  if(!gotP.c[i]){gotP.c[i]=ch;gotP.k++}
+  if(gotP.k>=gotP.n){var t='',j;for(j=1;j<=gotP.n;j++)t+=gotP.c[j];gotP=null;return t}
+  return null;
+}
+function scanStop(){var sb=$('#scanBar');if(sb)sb.classList.add('hide');clearTimeout(scanT);scanT=null;clearTimeout(scanHT);scanHT=null;if(scanStream){scanStream.getTracks().forEach(function(x){x.stop()});scanStream=null}var v=$('#scanV');try{v.pause()}catch(e){}v.srcObject=null;$('#scan').classList.add('hide');if(scanRel){scanRel();scanRel=null}}
 function scanDone(raw){var i=raw.indexOf('#q='),txt=i>-1?'CF1:'+raw.slice(i+3):raw;scanStop();useCopy(txt)}
 /* fotocamera: se il browser ha il lettore integrato (Android) lo usa, altrimenti (iPad e iPhone) usa il lettore qui sopra */
 async function scanStart(){
   var md=navigator.mediaDevices;
   if(!md||!md.getUserMedia){toast('La fotocamera funziona solo da un indirizzo https: apri Patataforte dal suo sito, non da un file');return}
   if(scanStream)return;
+  gotP=null;
   var det=null;
   if(window.BarcodeDetector){try{det=new BarcodeDetector({formats:['qr_code']})}catch(e){det=null}}
   scanRel=hold();var rel=scanRel;setTimeout(rel,180000);
@@ -951,6 +1002,18 @@ async function scanStart(){
       p.then(function(raw){
         if(!scanStream)return;
         if(raw){
+          var pm=/#p=([a-z0-9]{1,8})\.(\d+)\.(\d+)\.([A-Za-z0-9+\/=]+)/.exec(raw);
+          if(pm){
+            var pi=+pm[2],pn=+pm[3];
+            if(pn>1&&pn<=500&&pi>=1&&pi<=pn){
+              var full=partAdd(pm[1],pi,pn,pm[4]);
+              if(full!==null){scanDone('CF1:'+full);return}
+              clearTimeout(scanHT);
+              hint.textContent='Ricevute '+gotP.k+' parti su '+gotP.n+': continua a inquadrare';
+              $('#scanBar').classList.remove('hide');$('#scanFill').style.width=Math.round(gotP.k/gotP.n*100)+'%';
+            }
+            scanT=setTimeout(tick,det?120:60);return;
+          }
           if(raw.indexOf('#q=')>-1||raw.indexOf('CF1:')>-1){scanDone(raw);return}
           if(raw!==last){last=raw;hint.textContent='Questo codice QR non è di Patataforte: cerca quello giusto'}
         }
@@ -969,6 +1032,17 @@ $('#scanX').onclick=scanStop;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   var t=m[1];try{t=decodeURIComponent(t)}catch(e){}
   var o=parseCopy('CF1:'+t);if(o){stashCopy(o);setTimeout(function(){showLock();toast('Copia ricevuta: scrivi la tua password')},0)}
+})();
+/* una parte di un QR a più codici aperta dalla fotocamera di sistema: la tengo da parte finché non ci sono tutte */
+(function(){
+  var m=/[#&]p=([a-z0-9]{1,8})\.(\d+)\.(\d+)\.([A-Za-z0-9+\/=]+)/.exec(location.hash||'');if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  var PK='cassaforte-parts',n=+m[3],i=+m[2];if(!(n>1&&n<=500&&i>=1&&i<=n))return;
+  var st=rdK(PK);if(!st||st.sid!==m[1]||st.n!==n)st={sid:m[1],n:n,c:{}};
+  st.c[i]=m[4];var k=Object.keys(st.c).length;
+  if(k<n){wrK(PK,st);setTimeout(function(){toast('Parte '+i+' di '+n+' ricevuta ('+k+'/'+n+'). Per fare prima usa «Scansiona un codice QR» dentro l’app')},0);return}
+  wrK(PK,null);var t2='',j;for(j=1;j<=n;j++)t2+=st.c[j];
+  var o2=parseCopy('CF1:'+t2);if(o2){stashCopy(o2);setTimeout(function(){showLock();toast('Copia ricevuta: scrivi la tua password')},0)}
 })();
 function packData(){return te.encode(JSON.stringify({v:2,items:entries,del:dels}))}
 async function persist(){
@@ -1277,9 +1351,15 @@ function norm(){entries=normData({items:entries,del:dels}).items}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function genPw(){var cs='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*?',r=rnd(18),s='';for(var i=0;i<18;i++)s+=cs[r[i]%cs.length];return s}
 var mstack=[],skipPop=0;
-function open(m){$(m).classList.remove('hide');if(mstack.indexOf(m)<0){mstack.push(m);try{history.pushState({cf:1},'')}catch(e){}}}
-function close(m){$(m).classList.add('hide');var i=mstack.indexOf(m);if(i>-1){mstack.splice(i,1);try{skipPop++;history.back()}catch(e){skipPop--}}}
-window.addEventListener('popstate',function(){if(skipPop>0){skipPop--;return}var m=mstack.pop();if(m)$(m).classList.add('hide')});
+function open(m){var E=$(m);clearTimeout(E._ct);E.classList.remove('closing','hide');if(mstack.indexOf(m)<0){mstack.push(m);try{history.pushState({cf:1},'')}catch(e){}}}
+function hideM(m,now){
+  var E=$(m);clearTimeout(E._ct);
+  if(now||E.classList.contains('hide')||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){E.classList.remove('closing');E.classList.add('hide');return}
+  E.classList.add('closing');
+  E._ct=setTimeout(function(){E.classList.remove('closing');E.classList.add('hide')},270);
+}
+function close(m,now){hideM(m,now);var i=mstack.indexOf(m);if(i>-1){mstack.splice(i,1);try{skipPop++;history.back()}catch(e){skipPop--}}}
+window.addEventListener('popstate',function(){if(skipPop>0){skipPop--;return}var m=mstack.pop();if(m)hideM(m)});
 function render(){norm();renderField();if(!$('#m3').classList.contains('hide')){if(sel&&entries.indexOf(sel)>-1)renderDetail();else close('#m3')}}
 function renderField(){
   var box=$('#field');box.textContent='';
@@ -1842,7 +1922,7 @@ $('#m5go').onclick=async function(){
   }catch(e){err.textContent='Qualcosa non ha funzionato. Riprova.'}
   finally{busy5=false;b.disabled=false;b.textContent=lbl}
 };
-function lock(){if(psPend){psPend=false;persist()}pend=null;dek=null;cur=null;entries=[];dels={};sel=null;ctxId=null;rows=[];walkStop();qrHide();scanStop();$('#syTxt').value='';$('#syBox').classList.add('hide');tutStop();close('#m1');close('#m2');close('#m3');close('#m4');close('#m5');CH.classList.add('hide');B.classList.add('hide');chatClear();clearTimeout(timer);clearTimeout(psT);showLock()}
+function lock(){if(psPend){psPend=false;persist()}pend=null;dek=null;cur=null;entries=[];dels={};sel=null;ctxId=null;rows=[];walkStop();qrHide();scanStop();$('#syTxt').value='';$('#syBox').classList.add('hide');tutStop();close('#m1',1);close('#m2',1);close('#m3',1);close('#m4',1);close('#m5',1);CH.classList.add('hide');B.classList.add('hide');chatClear();clearTimeout(timer);clearTimeout(psT);showLock()}
 $('#lk').onclick=lock;
 function idle(){clearTimeout(timer);timer=setTimeout(lock,120000)}
 ['pointerdown','keydown'].forEach(function(ev){document.addEventListener(ev,function(){if(dek)idle()})});
