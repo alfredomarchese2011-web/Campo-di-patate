@@ -222,16 +222,23 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
 #bprev .pk{width:100%;cursor:default;pointer-events:none}
 /* schermi stretti: il pulsante “Pianta” lascia spazio alla mascotte, niente sovrapposizioni */
 @media (max-width:560px){.plant{left:16px;right:92px;transform:none;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plant:active{transform:translateY(3px)}}
-/* ===== schede: salgono dal basso, alla chiusura scendono ===== */
-.modal:not(.hide){animation:mdIn .25s ease-out both}
-.modal:not(.hide) .sheet{animation:shUp .34s cubic-bezier(.2,.9,.3,1) both}
-.modal.closing{animation:mdOut .27s ease-in forwards;pointer-events:none}
-.modal.closing .sheet{animation:shDown .27s cubic-bezier(.5,0,.8,.4) forwards}
+/* ===== schede: salgono dal basso, alla chiusura scendono (solo transform/opacity, leggere su Android) ===== */
+.modal{background:transparent!important}
+.modal::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.5);pointer-events:none}
+.modal>.sheet{position:relative}
+.modal:not(.hide)::before{animation:mdIn .22s ease-out backwards}
+.modal:not(.hide)>.sheet{animation:shUp .3s cubic-bezier(.2,.9,.3,1) backwards}
+.modal.closing{pointer-events:none}
+.modal.closing::before{animation:mdOut .24s ease-in forwards}
+.modal.closing>.sheet{animation:shDown .24s cubic-bezier(.5,0,.8,.4) forwards}
 @keyframes mdIn{from{opacity:0}}
 @keyframes mdOut{to{opacity:0}}
-@keyframes shUp{from{transform:translateY(100%)}}
-@keyframes shDown{to{transform:translateY(100%)}}
-@media (prefers-reduced-motion:reduce){.modal:not(.hide),.modal:not(.hide) .sheet{animation:none}}
+@keyframes shUp{from{transform:translate3d(0,100%,0)}}
+@keyframes shDown{to{transform:translate3d(0,100%,0)}}
+.bub,.bbub,#toast{transition:opacity .25s,transform .25s}
+@media (pointer:coarse){.pk{box-shadow:0 5px 0 #b98c4e,0 6px 8px rgba(0,0,0,.3)}.plant{box-shadow:0 5px 0 var(--grass2),0 6px 10px rgba(0,0,0,.35)}}
+#qrCv.big{position:fixed;inset:0;margin:auto;z-index:85;width:min(100vw,100vh)!important;height:min(100vw,100vh)!important;max-width:none!important;border-radius:0!important;box-shadow:0 0 0 100vmax #fff}
+@media (prefers-reduced-motion:reduce){.modal:not(.hide)::before,.modal:not(.hide)>.sheet{animation:none}.bub,.bbub,#toast{transition:none}}
 </style>
 </head>
 <body>
@@ -402,7 +409,7 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
     <div class="group"><button class="row" id="syQr"><span class="rn" style="color:var(--acc)">🔳 Mostra il codice QR</span></button></div>
     <div class="hide" id="qrBox" style="margin:10px 16px 0;text-align:center"><canvas id="qrCv" style="width:100%;max-width:520px;background:#fff;border-radius:14px;image-rendering:pixelated" aria-label="Codice QR della copia"></canvas></div>
     <div class="hide" id="qrInfo" style="margin:10px 16px 0;text-align:center"><div id="qrCnt" style="font-weight:600;margin-bottom:6px"></div><div style="display:flex;gap:8px;justify-content:center"><button class="btn ghost" id="qrPrev" aria-label="Parte precedente" style="padding:0 18px">⏮</button><button class="btn ghost" id="qrPlay" style="padding:0 18px">⏸ Pausa</button><button class="btn ghost" id="qrNext" aria-label="Parte successiva" style="padding:0 18px">⏭</button></div></div>
-    <p class="note">Inquadralo con la fotocamera dell’altro dispositivo: si apre Patataforte e la copia arriva da sola. Se le password sono tante il codice cambia da solo, a parti: sull’altro dispositivo tocca «Scansiona un codice QR» qui nell’app e tieni la fotocamera puntata finché ha ricevuto tutte le parti (l’ordine non conta).</p>
+    <p class="note">Inquadralo con la fotocamera dell’altro dispositivo: si apre Patataforte e la copia arriva da sola. Il codice è compresso per stare in un solo QR: toccalo per ingrandirlo. Solo se le password sono davvero tante si divide in parti che cambiano da sole: in quel caso sull’altro dispositivo usa «Scansiona un codice QR» qui nell’app e tieni la fotocamera puntata finché ha ricevuto tutte le parti.</p>
 
     <p class="note">Sull’altro dispositivo</p>
     <div class="group">
@@ -474,7 +481,12 @@ function unb(s){var r=atob(s),u=new Uint8Array(r.length);for(var i=0;i<r.length;
 function rnd(n){return crypto.getRandomValues(new Uint8Array(n))}
 async function kdf(pw,salt){var k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function enc(key,bytes){var iv=rnd(12);var ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,bytes);return{iv:b64(iv),ct:b64(ct)}}
-async function dec(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(o.iv)},key,unb(o.ct)))}
+async function zRun(b,c){var S=c?CompressionStream:DecompressionStream,st=new Blob([b]).stream().pipeThrough(new S('deflate-raw'));return new Uint8Array(await new Response(st).arrayBuffer())}
+async function dec(key,o){
+  var u=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(o.iv)},key,unb(o.ct)));
+  if(o.z){if(typeof DecompressionStream==='undefined')throw new Error('nozip');u=await zRun(u,0)}
+  return u;
+}
 function impDek(raw){return crypto.subtle.importKey('raw',raw,'AES-GCM',true,['encrypt','decrypt'])}
 
 /* ====== dati: blocchi (siti) con più account ====== */
@@ -519,11 +531,42 @@ async function copyReady(){
 function copyObj(t){try{var o=JSON.parse(t);if(o&&typeof o.salt==='string'&&o.wrap&&o.data&&o.wrap.ct&&o.data.ct)return{salt:o.salt,wrap:o.wrap,data:o.data,ts:o.ts||0,pwts:o.pwts||0}}catch(e){}return null}
 /* accetta il testo “CF1:…” anche in mezzo a un messaggio, oppure il JSON puro */
 function parseCopy(t){
-  t=String(t||'').trim();var i=t.indexOf('CF1:'),o=null;
+  t=String(t||'').trim();
+  var k2=t.indexOf('CF2:');if(k2>-1){var c2=copy2(t.slice(k2+4).split(/\s+/)[0]);if(c2)return c2}
+  var i=t.indexOf('CF1:'),o=null;
   if(i<0)return copyObj(t);
   var r=t.slice(i+4);
   [r.replace(/\s+/g,''),r.split(/\s+/)[0]].forEach(function(c){if(!o){try{o=copyObj(td.decode(unb(c)))}catch(e){}}});
   return o;
+}
+/* formato compatto per il QR: byte grezzi (niente doppio base64 né JSON) e password compresse prima di cifrare */
+function b64u(u){return b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64u(x){x=x.replace(/-/g,'+').replace(/_/g,'/');while(x.length%4)x+='=';return unb(x)}
+function put48(a,o,v){var hi=Math.floor(v/4294967296),lo=v>>>0;a[o]=(hi>>>8)&255;a[o+1]=hi&255;a[o+2]=(lo>>>24)&255;a[o+3]=(lo>>>16)&255;a[o+4]=(lo>>>8)&255;a[o+5]=lo&255}
+function get48(a,o){return(a[o]*256+a[o+1])*4294967296+(((a[o+2]<<24)|(a[o+3]<<16)|(a[o+4]<<8)|a[o+5])>>>0)}
+async function copyBin(){
+  if(!cur||!dek)return'';
+  if(psPend){clearTimeout(psT);psPend=false;await persist()}
+  var pd=packData(),z=0;
+  try{if(typeof CompressionStream!=='undefined'){var c=await zRun(pd,1);if(c.length<pd.length){pd=c;z=1}}}catch(e){}
+  var d=await enc(dek,pd),wv=unb(cur.wrap.iv),wc=unb(cur.wrap.ct),dv=unb(d.iv),dc=unb(d.ct),sl=unb(cur.salt);
+  if(wv.length!==12||dv.length!==12||!sl.length||sl.length>255||wc.length>65535)return'';
+  var u=new Uint8Array(14+sl.length+12+2+wc.length+12+dc.length),p=0;
+  u[p++]=z;put48(u,p,cur.ts||0);p+=6;put48(u,p,cur.pwts||0);p+=6;
+  u[p++]=sl.length;u.set(sl,p);p+=sl.length;
+  u.set(wv,p);p+=12;u[p++]=wc.length>>8;u[p++]=wc.length&255;u.set(wc,p);p+=wc.length;
+  u.set(dv,p);p+=12;u.set(dc,p);
+  return b64u(u);
+}
+function copy2(b){
+  try{
+    var u=unb64u(b),p=0,z=u[p++]&1,ts=get48(u,p);p+=6;var pw=get48(u,p);p+=6;
+    var sl=u[p++],salt=u.slice(p,p+sl);p+=sl;
+    var wv=u.slice(p,p+12);p+=12;var wl=u[p]*256+u[p+1];p+=2;var wc=u.slice(p,p+wl);p+=wl;
+    var dv=u.slice(p,p+12);p+=12;var dc=u.slice(p);
+    if(!sl||salt.length<sl||wv.length<12||wl<16||wc.length<wl||dv.length<12||dc.length<16)return null;
+    return{salt:b64(salt),wrap:{iv:b64(wv),ct:b64(wc)},data:{iv:b64(dv),ct:b64(dc),z:z},ts:ts,pwts:pw};
+  }catch(e){return null}
 }
 function stashCopy(o){var ib=(rdK(INBOX)||[]).filter(function(x){return!(x.salt===o.salt&&x.ts===o.ts)});ib.push(o);wrK(INBOX,ib)}
 /* copia ricevuta mentre la patataforte è aperta */
@@ -658,13 +701,13 @@ function qrDraw(cv,q,px){var Q=4,n=q.size+2*Q;cv.width=cv.height=n*px;var g=cv.g
   for(var y=0;y<q.size;y++)for(var x=0;x<q.size;x++)if(q.m[y][x])g.fillRect((x+Q)*px,(y+Q)*px,px,px)}
 
 /* metodo 4: codice QR. Contiene un link: la fotocamera lo apre e la copia arriva da sola; dove c’è, l’app lo legge anche da sola */
-function qrUrl(t){return location.href.split('#')[0]+'#q='+t.slice(4)}
+function qrUrl(b){return location.href.split('#')[0]+'#c='+b}
 var qrAnim=null;
 function qrStopAnim(){if(qrAnim){clearInterval(qrAnim.t);qrAnim=null}}
-function qrHide(){qrStopAnim();var b=$('#qrBox');if(b)b.classList.add('hide');var i=$('#qrInfo');if(i)i.classList.add('hide');var c=$('#qrCv');if(c)c.width=c.height=1}
+function qrHide(){qrStopAnim();var cb=$('#qrCv');if(cb)cb.classList.remove('big');var b=$('#qrBox');if(b)b.classList.add('hide');var i=$('#qrInfo');if(i)i.classList.add('hide');var c=$('#qrCv');if(c)c.width=c.height=1}
 /* tante password: la copia si divide in parti, ognuna è un codice QR; il codice cambia da solo e l’altro dispositivo le raccoglie tutte */
 function qrParts(t){
-  var body=t.slice(4),base=location.href.split('#')[0],N=360,n=Math.ceil(body.length/N),sid=Math.random().toString(36).slice(2,6)||'x1',out=[],i;
+  var body=t,base=location.href.split('#')[0],N=360,n=Math.ceil(body.length/N),sid=Math.random().toString(36).slice(2,6)||'x1',out=[],i;
   for(i=0;i<n;i++)out.push(base+'#p='+sid+'.'+(i+1)+'.'+n+'.'+body.slice(i*N,(i+1)*N));
   return out;
 }
@@ -676,11 +719,11 @@ function qrPlayLbl(){var p=$('#qrPlay');if(p&&qrAnim)p.textContent=qrAnim.pause?
 async function showQr(){
   var box=$('#qrBox');
   if(!box.classList.contains('hide')){qrHide();return}
-  var t=await copyReady();if(!t)return;
+  var t=await copyBin();if(!t)return;
   var u=qrUrl(t),ub=Array.prototype.slice.call(te.encode(u));
-  if(ub.length<=700){
+  if(ub.length<=2900){
     var q=qrMake(ub);
-    if(q){qrDraw($('#qrCv'),q,6);box.classList.remove('hide');$('#qrInfo').classList.add('hide');return}
+    if(q){qrDraw($('#qrCv'),q,q.size>100?4:6);box.classList.remove('hide');$('#qrInfo').classList.add('hide');if(q.size>120)toast('Codice molto fitto: toccalo per ingrandirlo e tieni fermo');return}
   }
   toast('Preparo i codici QR…');
   await new Promise(function(r){setTimeout(r,30)});
@@ -697,6 +740,7 @@ async function showQr(){
   qrAnim.t=setInterval(function(){if(qrAnim&&!qrAnim.pause)qrShowPart((qrAnim.i+1)%qrAnim.qs.length)},1400);
   toast(qs.length+' parti: tieni il telefono fermo mentre l’altro le legge');
 }
+$('#qrCv').onclick=function(){var c=$('#qrCv');if(c.width>10)c.classList.toggle('big')};
 $('#qrPrev').onclick=function(){if(!qrAnim)return;qrAnim.pause=true;qrPlayLbl();qrShowPart((qrAnim.i+qrAnim.qs.length-1)%qrAnim.qs.length)};
 $('#qrNext').onclick=function(){if(!qrAnim)return;qrAnim.pause=true;qrPlayLbl();qrShowPart((qrAnim.i+1)%qrAnim.qs.length)};
 $('#qrPlay').onclick=function(){if(!qrAnim)return;qrAnim.pause=!qrAnim.pause;qrPlayLbl()};
@@ -975,7 +1019,7 @@ function partAdd(sid,i,n,ch){
   return null;
 }
 function scanStop(){var sb=$('#scanBar');if(sb)sb.classList.add('hide');clearTimeout(scanT);scanT=null;clearTimeout(scanHT);scanHT=null;if(scanStream){scanStream.getTracks().forEach(function(x){x.stop()});scanStream=null}var v=$('#scanV');try{v.pause()}catch(e){}v.srcObject=null;$('#scan').classList.add('hide');if(scanRel){scanRel();scanRel=null}}
-function scanDone(raw){var i=raw.indexOf('#q='),txt=i>-1?'CF1:'+raw.slice(i+3):raw;scanStop();useCopy(txt)}
+function scanDone(raw){var i=raw.indexOf('#c='),j=raw.indexOf('#q='),txt=i>-1?'CF2:'+raw.slice(i+3):(j>-1?'CF1:'+raw.slice(j+3):raw);scanStop();useCopy(txt)}
 /* fotocamera: se il browser ha il lettore integrato (Android) lo usa, altrimenti (iPad e iPhone) usa il lettore qui sopra */
 async function scanStart(){
   var md=navigator.mediaDevices;
@@ -1002,19 +1046,19 @@ async function scanStart(){
       p.then(function(raw){
         if(!scanStream)return;
         if(raw){
-          var pm=/#p=([a-z0-9]{1,8})\.(\d+)\.(\d+)\.([A-Za-z0-9+\/=]+)/.exec(raw);
+          var pm=/#p=([a-z0-9]{1,8})\.(\d+)\.(\d+)\.([A-Za-z0-9+\/=_-]+)/.exec(raw);
           if(pm){
             var pi=+pm[2],pn=+pm[3];
             if(pn>1&&pn<=500&&pi>=1&&pi<=pn){
               var full=partAdd(pm[1],pi,pn,pm[4]);
-              if(full!==null){scanDone('CF1:'+full);return}
+              if(full!==null){scanDone('CF2:'+full);return}
               clearTimeout(scanHT);
               hint.textContent='Ricevute '+gotP.k+' parti su '+gotP.n+': continua a inquadrare';
               $('#scanBar').classList.remove('hide');$('#scanFill').style.width=Math.round(gotP.k/gotP.n*100)+'%';
             }
             scanT=setTimeout(tick,det?120:60);return;
           }
-          if(raw.indexOf('#q=')>-1||raw.indexOf('CF1:')>-1){scanDone(raw);return}
+          if(raw.indexOf('#c=')>-1||raw.indexOf('CF2:')>-1||raw.indexOf('#q=')>-1||raw.indexOf('CF1:')>-1){scanDone(raw);return}
           if(raw!==last){last=raw;hint.textContent='Questo codice QR non è di Patataforte: cerca quello giusto'}
         }
         scanT=setTimeout(tick,det?250:90);
@@ -1033,16 +1077,21 @@ $('#scanX').onclick=scanStop;
   var t=m[1];try{t=decodeURIComponent(t)}catch(e){}
   var o=parseCopy('CF1:'+t);if(o){stashCopy(o);setTimeout(function(){showLock();toast('Copia ricevuta: scrivi la tua password')},0)}
 })();
+(function(){
+  var m=/[#&]c=([^&]+)/.exec(location.hash||'');if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  var o=parseCopy('CF2:'+m[1]);if(o){stashCopy(o);setTimeout(function(){showLock();toast('Copia ricevuta: scrivi la tua password')},0)}
+})();
 /* una parte di un QR a più codici aperta dalla fotocamera di sistema: la tengo da parte finché non ci sono tutte */
 (function(){
-  var m=/[#&]p=([a-z0-9]{1,8})\.(\d+)\.(\d+)\.([A-Za-z0-9+\/=]+)/.exec(location.hash||'');if(!m)return;
+  var m=/[#&]p=([a-z0-9]{1,8})\.(\d+)\.(\d+)\.([A-Za-z0-9+\/=_-]+)/.exec(location.hash||'');if(!m)return;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   var PK='cassaforte-parts',n=+m[3],i=+m[2];if(!(n>1&&n<=500&&i>=1&&i<=n))return;
   var st=rdK(PK);if(!st||st.sid!==m[1]||st.n!==n)st={sid:m[1],n:n,c:{}};
   st.c[i]=m[4];var k=Object.keys(st.c).length;
   if(k<n){wrK(PK,st);setTimeout(function(){toast('Parte '+i+' di '+n+' ricevuta ('+k+'/'+n+'). Per fare prima usa «Scansiona un codice QR» dentro l’app')},0);return}
   wrK(PK,null);var t2='',j;for(j=1;j<=n;j++)t2+=st.c[j];
-  var o2=parseCopy('CF1:'+t2);if(o2){stashCopy(o2);setTimeout(function(){showLock();toast('Copia ricevuta: scrivi la tua password')},0)}
+  var o2=parseCopy('CF2:'+t2);if(o2){stashCopy(o2);setTimeout(function(){showLock();toast('Copia ricevuta: scrivi la tua password')},0)}
 })();
 function packData(){return te.encode(JSON.stringify({v:2,items:entries,del:dels}))}
 async function persist(){
@@ -1757,7 +1806,7 @@ function walkerExtra(d,kind,dur,delay,sc){
     img.animate([{transform:sq(1.25,.75,0)},{transform:sq(.9,1.15,-26),offset:.45},{transform:sq(1.25,.75,0)}],{duration:880,iterations:Infinity,easing:'ease-in-out',delay:delay});
   }else if(kind==='zigzag'){
     img.style.animation='none';
-    d.animate([{marginBottom:'0px'},{marginBottom:'14px'},{marginBottom:'0px'},{marginBottom:'-2px'},{marginBottom:'0px'}],{duration:dur/3,iterations:3,easing:'ease-in-out',delay:delay});
+    d.animate([{translate:'0 0'},{translate:'0 -14px'},{translate:'0 0'},{translate:'0 2px'},{translate:'0 0'}],{duration:dur/3,iterations:3,easing:'ease-in-out',delay:delay});
     img.animate([{transform:tr(0,12)},{transform:tr(-3,-12)},{transform:tr(0,12)}],{duration:520,iterations:Infinity,easing:'ease-in-out',delay:delay});
   }else if(kind==='sleep'){
     setTimeout(function(){
@@ -1814,7 +1863,7 @@ function tileFun(){
 }
 function parade(){
   var h=document.querySelector('.hills');
-  if(!h||!dek||document.hidden)return;
+  if(!h||!dek||document.hidden||document.querySelector('.modal:not(.hide)'))return;
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   var n=3+Math.floor(Math.random()*2),W=h.clientWidth+60,durs=[],i;
   /* chi parte dopo è mai più veloce di chi sta davanti (nessun sorpasso) e ognuno ha la sua corsia: dietro più piccole e più in alto */
