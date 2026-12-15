@@ -86,9 +86,9 @@ input::placeholder{color:var(--soft)}
 .tbtns{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tbtns .btn{min-height:42px;padding:0 18px;font-size:16px}
 #tutDots{font-size:14px;font-weight:600;white-space:nowrap;color:var(--soft)}
-@keyframes tpulse{50%{inset:-8px;opacity:.55}}
+@keyframes tpulse{50%{transform:scale(1.05);opacity:.55}}
 @keyframes tpop{from{transform:translateY(14px) scale(.96);opacity:0}}
-@media (prefers-reduced-motion:reduce){.thand,.tmasc img,#tutHole::after{animation:none}#tutCard.pop{animation:none}}
+html.rm .thand,html.rm .tmasc img,html.rm #tutHole::after,html.rm #tutCard.pop{animation:none}
 .hills{position:relative;overflow:hidden}
 .walker{position:absolute;left:0;bottom:3px;width:31px;height:40px;pointer-events:none;transform:translateX(-50px)}
 .walker::after{content:"";position:absolute;left:12%;right:4%;bottom:-2px;height:5px;border-radius:50%;background:rgba(20,50,10,.28);z-index:-1}
@@ -105,10 +105,10 @@ input::placeholder{color:var(--soft)}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
 [aria-checked="true"]>.sw{background:var(--acc)}
 [aria-checked="true"]>.sw::after{transform:translateX(18px)}
-html.tswap,html.tswap *{transition:background-color .8s ease,color .8s ease,border-color .8s ease!important}
+html.tswap,html.tswap body,html.tswap .sky,html.tswap .soil,html.tswap .sheet,html.tswap .card,html.tswap .group,html.tswap .pk,html.tswap .lcard,html.tswap .chat,html.tswap input,html.tswap textarea{transition:background-color .6s ease,color .6s ease,border-color .6s ease!important}
 @keyframes hwave{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(18deg)}40%{transform:rotate(-10deg)}50%{transform:rotate(14deg)}}
-@media (prefers-reduced-motion:reduce){.whand{animation:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){#welcome .tile{animation:none}#welcome,#welcome .bub{transition:none}}
+html.rm .whand{animation:none;opacity:1}
+html.rm #welcome .tile{animation:none}html.rm #welcome,html.rm #welcome .bub{transition:none}
 .lcard{background-image:var(--paper);background-size:160px 160px;outline:2px dashed rgba(122,78,42,.32);outline-offset:-9px}
 .lcard h1{font-weight:800;letter-spacing:-.4px;text-shadow:0 2px 0 rgba(255,217,59,.55)}
 .box{display:flex;flex-direction:column;gap:10px;margin-top:14px}
@@ -125,7 +125,7 @@ html.tswap,html.tswap *{transition:background-color .8s ease,color .8s ease,bord
 .bub::after,.bbub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:var(--card)}
 .bub.on{opacity:1;transform:translate(-50%,0)}
 .bbub{left:auto;right:0;transform:translateY(6px)}.bbub::after{left:auto;right:22px}.bbub.on{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.tile.open,.tile.squish,.tile.shake,.tile.spin,.pk.pop{animation:none}.tile,.bub,.bbub,#toast{transition:none}}
+html.rm .tile.open,html.rm .tile.squish,html.rm .tile.shake,html.rm .tile.spin,html.rm .pk.pop{animation:none}html.rm .tile,html.rm .bub,html.rm .bbub,html.rm #toast{transition:none}
 #main{display:flex;flex-direction:column;height:100%}
 .sky{flex:none;position:relative;padding:4px 14px 0;background-image:var(--stars),radial-gradient(circle 70px at 86% 52%,rgba(255,217,59,.4),transparent 70%),radial-gradient(ellipse 52px 15px at 24% 26%,var(--cloud),transparent 72%),radial-gradient(ellipse 34px 17px at calc(24% + 28px) 20%,var(--cloud),transparent 72%),radial-gradient(ellipse 32px 14px at calc(24% - 26px) 29%,var(--cloud),transparent 72%),radial-gradient(ellipse 46px 14px at 58% 52%,var(--cloud),transparent 72%),radial-gradient(ellipse 28px 15px at calc(58% + 22px) 46%,var(--cloud),transparent 72%),linear-gradient(var(--sky1),var(--sky2))}
 .sun{position:absolute;right:30px;top:58px;width:40px;height:40px;pointer-events:none;border-radius:50%;background:var(--sun);box-shadow:0 0 0 10px rgba(255,217,59,.28)}
@@ -204,7 +204,7 @@ input.col{width:34px;min-height:32px;height:32px;padding:0;border-radius:50%;bac
 .modal{background:rgba(0,0,0,.5)}
 .sheet,.lcard,.chat{box-shadow:0 0 0 1px var(--sep)}
 body,.sheet,.card,.group,.pk,.lcard,input,textarea{transition:background-color .25s,color .25s}
-@media (prefers-reduced-motion:reduce){body,.sheet,.card,.group,.pk,.lcard,input,textarea{transition:none}}
+html.rm body,html.rm .sheet,html.rm .card,html.rm .group,html.rm .pk,html.rm .lcard,html.rm input,html.rm textarea{transition:none}
 /* collegamenti diretti ai siti di login */
 a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .pkw{position:relative;display:flex;min-width:0}.pkw .pk{flex:1}
@@ -238,7 +238,17 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
 .bub,.bbub,#toast{transition:opacity .25s,transform .25s}
 @media (pointer:coarse){.pk{box-shadow:0 5px 0 #b98c4e,0 6px 8px rgba(0,0,0,.3)}.plant{box-shadow:0 5px 0 var(--grass2),0 6px 10px rgba(0,0,0,.35)}}
 #qrCv.big{position:fixed;inset:0;margin:auto;z-index:85;width:min(100vw,100vh)!important;height:min(100vw,100vh)!important;max-width:none!important;border-radius:0!important;box-shadow:0 0 0 100vmax #fff}
-@media (prefers-reduced-motion:reduce){.modal:not(.hide)::before,.modal:not(.hide)>.sheet{animation:none}.bub,.bbub,#toast{transition:none}}
+html.rm .modal:not(.hide)::before,html.rm .modal:not(.hide)>.sheet{animation:none}html.rm .bub,html.rm .bbub,html.rm #toast{transition:none}
+/* ===== Android e schermi touch: livelli di composizione e meno lavoro a ogni fotogramma ===== */
+.tmasc img,.thand,.whand,#welcome .tile,.walker,.walker img{will-change:transform}
+.modal:not(.hide)>.sheet{will-change:transform;backface-visibility:hidden}
+.modal:not(.hide)::before{will-change:opacity}
+.pk.fun1,.pk.fun2,.pk.fun3,.pk.fun4{will-change:transform}
+@media (pointer:coarse){
+  #tutHole{transition:opacity .25s}
+  .tmasc img,.whand,.thand{filter:none}
+  .walker::after{display:none}
+}
 </style>
 </head>
 <body>
@@ -343,6 +353,10 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
     <div class="group"><button class="row" id="tgIcons"><span class="rn" style="color:var(--acc)"></span></button></div>
     <p class="note">Le icone arrivano da Google, DuckDuckGo e App Store: questi servizi vedono i nomi dei siti. Disattivale se non vuoi inviare nulla.</p>
 
+    <p class="note">Animazioni</p>
+    <div class="group"><button class="row" id="tgMotion"><span class="rn" style="color:var(--acc)"></span></button></div>
+    <p class="note">Su alcuni Android le animazioni si spengono da sole con il risparmio energetico o con “Rimuovi animazioni”. Qui scegli tu: sempre attive, come il sistema oppure ridotte.</p>
+
     <p class="note">Aiuto</p>
     <div class="group"><button class="row" id="tutRe"><span class="rn" style="color:var(--acc)">Rivedi il tutorial con la patata</span></button></div>
 
@@ -391,7 +405,7 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
 <div class="modal hide" id="m4">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="s4t">
     <div class="sh"><span style="width:60px"></span><h3 id="s4t">Sincronizza</h3><button class="lnk" id="cn4" style="font-weight:600">Fine</button></div>
-    <p class="note">Passa le tue password a un altro dispositivo in quattro modi semplici, senza internet e senza server. La copia è cifrata con la tua password principale: senza quella nessuno può aprirla.</p>
+    <p class="note">Passa le tue password a un altro dispositivo in cinque modi semplici, senza internet e senza server. La copia è cifrata con la tua password principale: senza quella nessuno può aprirla.</p>
 
     <p class="note">1 · Condividi</p>
     <div class="group"><button class="row" id="syShare"><span class="rn" style="color:var(--acc)">📤 Condividi la copia</span></button></div>
@@ -409,7 +423,14 @@ a.lnk,a.btn{display:inline-flex;align-items:center;justify-content:center;text-d
     <div class="group"><button class="row" id="syQr"><span class="rn" style="color:var(--acc)">🔳 Mostra il codice QR</span></button></div>
     <div class="hide" id="qrBox" style="margin:10px 16px 0;text-align:center"><canvas id="qrCv" style="width:100%;max-width:520px;background:#fff;border-radius:14px;image-rendering:pixelated" aria-label="Codice QR della copia"></canvas></div>
     <div class="hide" id="qrInfo" style="margin:10px 16px 0;text-align:center"><div id="qrCnt" style="font-weight:600;margin-bottom:6px"></div><div style="display:flex;gap:8px;justify-content:center"><button class="btn ghost" id="qrPrev" aria-label="Parte precedente" style="padding:0 18px">⏮</button><button class="btn ghost" id="qrPlay" style="padding:0 18px">⏸ Pausa</button><button class="btn ghost" id="qrNext" aria-label="Parte successiva" style="padding:0 18px">⏭</button></div></div>
-    <p class="note">Inquadralo con la fotocamera dell’altro dispositivo: si apre Patataforte e la copia arriva da sola. Il codice è compresso per stare in un solo QR: toccalo per ingrandirlo. Solo se le password sono davvero tante si divide in parti che cambiano da sole: in quel caso sull’altro dispositivo usa «Scansiona un codice QR» qui nell’app e tieni la fotocamera puntata finché ha ricevuto tutte le parti.</p>
+    <p class="note">Inquadralo con la fotocamera dell’altro dispositivo: si apre Patataforte e la copia arriva da sola. Il codice è compatto per stare in un solo QR (senza le icone, che si riscaricano da sole): toccalo per ingrandirlo. Solo se le password sono davvero tantissime si divide in parti che cambiano da sole: in quel caso sull’altro dispositivo usa «Scansiona un codice QR» qui nell’app e tieni la fotocamera puntata finché ha ricevuto tutte le parti.</p>
+
+    <p class="note">5 · Documento con tabella</p>
+    <div class="group">
+      <button class="row" id="syDoc"><span class="rn" style="color:var(--acc)">📄 Salva come documento (Word, Documenti, Pages)</span></button>
+      <button class="row" id="syTab"><span class="rn" style="color:var(--acc)">📊 Copia la tabella</span></button>
+    </div>
+    <p class="note">Un documento .docx con tutte le password in una tabella (Sito, Email o utente, Password, Accesso): si apre con Word, Google Documenti e Pages. Attenzione: non è cifrato, le password restano in chiaro, quindi tienilo al sicuro e cancellalo dopo l’uso. «Copia la tabella» la incolli direttamente in un documento già aperto.</p>
 
     <p class="note">Sull’altro dispositivo</p>
     <div class="group">
@@ -475,6 +496,13 @@ try{matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function
 setInterval(function(){if(cfg.autoIt)applyTheme()},60000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&cfg.autoIt)applyTheme()});
 
+/* animazioni: attive di default anche su Android (dove “Rimuovi animazioni” o il risparmio energetico le spengono da soli); in Impostazioni si sceglie */
+var MOTIONS=[['on','Sempre attive'],['sys','Come il sistema'],['off','Ridotte']];
+function motionRM(){var m=cfg.motion||'on';return m==='off'||(m==='sys'&&!!window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)}
+function applyMotion(){document.documentElement.classList.toggle('rm',motionRM())}
+applyMotion();
+try{matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',applyMotion)}catch(e){}
+
 var te=new TextEncoder(),td=new TextDecoder();
 function b64(u){var s='';u=new Uint8Array(u);for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
 function unb(s){var r=atob(s),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}
@@ -493,7 +521,7 @@ function impDek(raw){return crypto.subtle.importKey('raw',raw,'AES-GCM',true,['e
 function uid(){return Date.now().toString(36)+Array.prototype.map.call(rnd(4),function(x){return('0'+x.toString(16)).slice(-2)}).join('')}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function stable(o){return JSON.stringify(o,function(k,v){if(k==='ic')return undefined;if(v&&typeof v==='object'&&!Array.isArray(v)){var r={};Object.keys(v).sort().forEach(function(x){r[x]=v[x]});return r}return v})}
-function unpack(bytes){var o=JSON.parse(td.decode(bytes));return Array.isArray(o)?{items:o,del:{}}:{items:o.items||[],del:o.del||{}}}
+function unpack(bytes){var o=JSON.parse(td.decode(bytes));if(o&&!Array.isArray(o)&&o.v===3&&o.i)return qrUnpackData(o);return Array.isArray(o)?{items:o,del:{}}:{items:o.items||[],del:o.del||{}}}
 function normData(d){d.items=d.items.map(function(e){var x=e.accounts?e:{site:e.site,accounts:[{email:e.email||'',pass:e.pass||''}]};x.id=x.id||uid();x.t=x.t||0;x.ui=x.ui||{};x.accounts.forEach(function(a){a.id=a.id||uid();a.t=a.t||0});return x});d.del=d.del||{};return d}
 function newer(x,y){var a=x.t||0,b=y.t||0;if(a!==b)return a>b?x:y;return stable(x)>=stable(y)?x:y}
 function mergeEntry(x,y){var r=clone(newer(x,y)),am={};[x,y].forEach(function(e){e.accounts.forEach(function(a){am[a.id]=am[a.id]?clone(newer(am[a.id],a)):clone(a)})});r.accounts=Object.keys(am).map(function(i){return am[i]});if(!r.ic){r.ic=(x.ic||y.ic)}return r}
@@ -532,6 +560,7 @@ function copyObj(t){try{var o=JSON.parse(t);if(o&&typeof o.salt==='string'&&o.wr
 /* accetta il testo “CF1:…” anche in mezzo a un messaggio, oppure il JSON puro */
 function parseCopy(t){
   t=String(t||'').trim();
+  var k3=t.indexOf('CF3:');if(k3>-1){var c3=copy3(t.slice(k3+4).split(/\s+/)[0]);if(c3)return c3}
   var k2=t.indexOf('CF2:');if(k2>-1){var c2=copy2(t.slice(k2+4).split(/\s+/)[0]);if(c2)return c2}
   var i=t.indexOf('CF1:'),o=null;
   if(i<0)return copyObj(t);
@@ -544,10 +573,10 @@ function b64u(u){return b64(u).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+
 function unb64u(x){x=x.replace(/-/g,'+').replace(/_/g,'/');while(x.length%4)x+='=';return unb(x)}
 function put48(a,o,v){var hi=Math.floor(v/4294967296),lo=v>>>0;a[o]=(hi>>>8)&255;a[o+1]=hi&255;a[o+2]=(lo>>>24)&255;a[o+3]=(lo>>>16)&255;a[o+4]=(lo>>>8)&255;a[o+5]=lo&255}
 function get48(a,o){return(a[o]*256+a[o+1])*4294967296+(((a[o+2]<<24)|(a[o+3]<<16)|(a[o+4]<<8)|a[o+5])>>>0)}
-async function copyBin(){
+async function copyRaw(){
   if(!cur||!dek)return'';
   if(psPend){clearTimeout(psT);psPend=false;await persist()}
-  var pd=packData(),z=0;
+  var pd=qrPackData(entries,dels),z=0;
   try{if(typeof CompressionStream!=='undefined'){var c=await zRun(pd,1);if(c.length<pd.length){pd=c;z=1}}}catch(e){}
   var d=await enc(dek,pd),wv=unb(cur.wrap.iv),wc=unb(cur.wrap.ct),dv=unb(d.iv),dc=unb(d.ct),sl=unb(cur.salt);
   if(wv.length!==12||dv.length!==12||!sl.length||sl.length>255||wc.length>65535)return'';
@@ -556,11 +585,14 @@ async function copyBin(){
   u[p++]=sl.length;u.set(sl,p);p+=sl.length;
   u.set(wv,p);p+=12;u[p++]=wc.length>>8;u[p++]=wc.length&255;u.set(wc,p);p+=wc.length;
   u.set(dv,p);p+=12;u.set(dc,p);
-  return b64u(u);
+  return u;
 }
-function copy2(b){
+async function copyBin(){var u=await copyRaw();return u?b64u(u):''}
+function copy2(b){try{return copyU(unb64u(b))}catch(e){return null}}
+function copy3(s){var u=unb43(s);return u?copyU(u):null}
+function copyU(u){
   try{
-    var u=unb64u(b),p=0,z=u[p++]&1,ts=get48(u,p);p+=6;var pw=get48(u,p);p+=6;
+    var p=0,z=u[p++]&1,ts=get48(u,p);p+=6;var pw=get48(u,p);p+=6;
     var sl=u[p++],salt=u.slice(p,p+sl);p+=sl;
     var wv=u.slice(p,p+12);p+=12;var wl=u[p]*256+u[p+1];p+=2;var wc=u.slice(p,p+wl);p+=wl;
     var dv=u.slice(p,p+12);p+=12;var dc=u.slice(p);
@@ -648,12 +680,16 @@ function qrRs(data,d){
   data.forEach(function(b){var f=b^res.shift();res.push(0);g.forEach(function(c,k){res[k]^=qrMul(c,f)})});
   return res;
 }
-function qrMake(bytes){
-  var ver,cap;
-  for(ver=1;ver<=40;ver++){cap=Math.floor(qrRaw(ver)/8)-QRECC[ver]*QRBLK[ver];if(bytes.length*8+4+(ver<=9?8:16)<=cap*8)break}
+var QAN='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+/* bytes = parte in modalità byte (l’indirizzo); an = testo opzionale in modalità alfanumerica (il carico, più compatto del 30%) */
+function qrMake(bytes,an){
+  var ver,cap;an=an||'';
+  function need(v){var n=4+(v<=9?8:16)+bytes.length*8;if(an.length)n+=4+(v<=9?9:v<=26?11:13)+Math.floor(an.length/2)*11+(an.length%2)*6;return n}
+  for(ver=1;ver<=40;ver++){cap=Math.floor(qrRaw(ver)/8)-QRECC[ver]*QRBLK[ver];if(need(ver)<=cap*8)break}
   if(ver>40)return null;
   var bits=[];function put(v,n){for(var i=n-1;i>=0;i--)bits.push((v>>>i)&1)}
   put(4,4);put(bytes.length,ver<=9?8:16);bytes.forEach(function(b){put(b,8)});
+  if(an.length){put(2,4);put(an.length,ver<=9?9:ver<=26?11:13);for(var ai=0;ai+1<an.length;ai+=2)put(QAN.indexOf(an.charAt(ai))*45+QAN.indexOf(an.charAt(ai+1)),11);if(an.length%2)put(QAN.indexOf(an.charAt(an.length-1)),6)}
   put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
   var data=[],i,j,k;for(i=0;i<bits.length;i+=8){var x=0;for(j=0;j<8;j++)x=(x<<1)|bits[i+j];data.push(x)}
   for(var pad=0xEC;data.length<cap;pad^=0xEC^0x11)data.push(pad);
@@ -700,6 +736,71 @@ function qrMake(bytes){
 function qrDraw(cv,q,px){var Q=4,n=q.size+2*Q;cv.width=cv.height=n*px;var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,n*px,n*px);g.fillStyle='#000';
   for(var y=0;y<q.size;y++)for(var x=0;x<q.size;x++)if(q.m[y][x])g.fillRect((x+Q)*px,(y+Q)*px,px,px)}
 
+/* ====== dati compatti per il QR e documento Word ====== */
+/* ---- QR compatto ---- */
+function qrPackData(entries,dels){
+  var b=function(n){return(+n||0).toString(36)},KE={id:1,t:1,site:1,ui:1,accounts:1,ic:1},KA={id:1,t:1,email:1,pass:1};
+  var items=entries.map(function(e){
+    var x,k,ex=null,acc=e.accounts.map(function(a){var ax=null;for(k in a)if(!KA[k]){ax=ax||{};ax[k]=a[k]}var r=[a.id,b(a.t),a.email||'',a.pass||''];if(ax)r.push(ax);return r});
+    for(k in e)if(!KE[k]){ex=ex||{};ex[k]=e[k]}
+    var u={},uk;for(uk in(e.ui||{})){var uv=e.ui[uk];if(uv!==''&&uv!==false&&uv!=null)u[uk]=uv}
+    x=[e.id,b(e.t),e.site,u,acc];if(ex)x.push(ex);return x});
+  var d=Object.keys(dels||{}).map(function(i){return[i,b(dels[i])]});
+  return te.encode(JSON.stringify({v:3,i:items,d:d}));
+}
+function qrUnpackData(o){
+  var n=function(s){return parseInt(s,36)||0};
+  return{items:o.i.map(function(x){
+    var e=Object.assign({},x[5]||{},{id:x[0],t:n(x[1]),site:x[2],ui:x[3]||{},accounts:x[4].map(function(a){return Object.assign({},a[4]||{},{id:a[0],t:n(a[1]),email:a[2],pass:a[3]})})});return e}),
+    del:(function(){var r={};(o.d||[]).forEach(function(p){r[p[0]]=n(p[1])});return r})()};
+}
+/* ---- ZIP (store) + DOCX ---- */
+var CRCT=(function(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t.push(c>>>0)}return t})();
+function crc32(u){var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipStore(files){
+  var parts=[],cd=[],off=0,d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  function u16(a,v){a.push(v&255,(v>>>8)&255)}function u32(a,v){a.push(v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255)}
+  files.forEach(function(f){
+    var nm=te.encode(f.name),data=te.encode(f.data),crc=crc32(data),h=[];
+    u32(h,0x04034b50);u16(h,20);u16(h,0x0800);u16(h,0);u16(h,dt);u16(h,dd);u32(h,crc);u32(h,data.length);u32(h,data.length);u16(h,nm.length);u16(h,0);
+    parts.push(new Uint8Array(h),nm,data);
+    var c=[];u32(c,0x02014b50);u16(c,20);u16(c,20);u16(c,0x0800);u16(c,0);u16(c,dt);u16(c,dd);u32(c,crc);u32(c,data.length);u32(c,data.length);u16(c,nm.length);u16(c,0);u16(c,0);u16(c,0);u16(c,0);u32(c,0);u32(c,off);
+    cd.push(new Uint8Array(c),nm);off+=h.length+nm.length+data.length;
+  });
+  var cs=0;cd.forEach(function(x){cs+=x.length});
+  var e=[];u32(e,0x06054b50);u16(e,0);u16(e,0);u16(e,files.length);u16(e,files.length);u32(e,cs);u32(e,off);u16(e,0);
+  var all=parts.concat(cd,[new Uint8Array(e)]),n=0,i;all.forEach(function(x){n+=x.length});
+  var out=new Uint8Array(n);n=0;all.forEach(function(x){out.set(x,n);n+=x.length});return out;
+}
+function xe(s){return String(s==null?'':s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function docxBuild(rows,title,note,dateTxt,heads){
+  var W=[2100,2900,2800,2106],bd='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(function(s){return'<w:'+s+' w:val="single" w:sz="4" w:space="0" w:color="8A8A8A"/>'}).join('')+'</w:tblBorders>';
+  function run(t,o){o=o||{};return'<w:r><w:rPr>'+(o.mono?'<w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>':'')+(o.b?'<w:b/>':'')+(o.color?'<w:color w:val="'+o.color+'"/>':'')+'<w:sz w:val="'+(o.sz||20)+'"/></w:rPr><w:t xml:space="preserve">'+xe(t)+'</w:t></w:r>'}
+  function cell(t,i,o){o=o||{};return'<w:tc><w:tcPr><w:tcW w:w="'+W[i]+'" w:type="dxa"/>'+(o.fill?'<w:shd w:val="clear" w:color="auto" w:fill="'+o.fill+'"/>':'')+'</w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr>'+run(t,o)+'</w:p></w:tc>'}
+  var tbl='<w:tbl><w:tblPr><w:tblW w:w="'+W.reduce(function(a,b){return a+b},0)+'" w:type="dxa"/>'+bd+'<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+W.map(function(w){return'<w:gridCol w:w="'+w+'"/>'}).join('')+'</w:tblGrid>';
+  tbl+='<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>'+heads.map(function(h,i){return cell(h,i,{b:1,fill:'D9EAD3'})}).join('')+'</w:tr>';
+  rows.forEach(function(r){tbl+='<w:tr><w:trPr><w:cantSplit/></w:trPr>'+cell(r[0],0,{b:1})+cell(r[1],1)+cell(r[2],2,{mono:1})+cell(r[3],3,{sz:18})+'</w:tr>'});
+  tbl+='</w:tbl>';
+  var NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  var body='<w:p><w:pPr><w:spacing w:after="60"/></w:pPr>'+run(title,{b:1,sz:36,color:'2D8A34'})+'</w:p>'
+   +'<w:p><w:pPr><w:spacing w:after="120"/></w:pPr>'+run(dateTxt,{sz:18,color:'666666'})+'</w:p>'
+   +'<w:p><w:pPr><w:spacing w:after="200"/></w:pPr>'+run(note,{sz:18,color:'B00020'})+'</w:p>'+tbl
+   +'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr>';
+  var X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipStore([
+   {name:'[Content_Types].xml',data:X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'},
+   {name:'_rels/.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
+   {name:'word/_rels/document.xml.rels',data:X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+   {name:'word/styles.xml',data:X+'<w:styles '+NS+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="20"/><w:lang w:val="it-IT"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>'},
+   {name:'word/document.xml',data:X+'<w:document '+NS+'><w:body>'+body+'</w:body></w:document>'}
+  ]);
+}
+
+/* base 43: 2 byte -> 3 caratteri dell’alfabeto alfanumerico del QR (senza spazio e %, che negli indirizzi danno noie) */
+var B43='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$*+-./:';
+function b43(u){var s='',i,n;for(i=0;i+1<u.length;i+=2){n=u[i]*256+u[i+1];s+=B43.charAt(n%43)+B43.charAt(Math.floor(n/43)%43)+B43.charAt(Math.floor(n/1849))}if(i<u.length){n=u[i];s+=B43.charAt(n%43)+B43.charAt(Math.floor(n/43))}return s}
+function unb43(s){var o=[],i,n,c,d,e,L=s.length;if(L%3===1)return null;for(i=0;i+2<L;i+=3){c=B43.indexOf(s.charAt(i));d=B43.indexOf(s.charAt(i+1));e=B43.indexOf(s.charAt(i+2));if(c<0||d<0||e<0)return null;n=c+d*43+e*1849;if(n>65535)return null;o.push(n>>>8,n&255)}if(L%3===2){c=B43.indexOf(s.charAt(i));d=B43.indexOf(s.charAt(i+1));if(c<0||d<0)return null;n=c+d*43;if(n>255)return null;o.push(n)}return new Uint8Array(o)}
+
 /* metodo 4: codice QR. Contiene un link: la fotocamera lo apre e la copia arriva da sola; dove c’è, l’app lo legge anche da sola */
 function qrUrl(b){return location.href.split('#')[0]+'#c='+b}
 var qrAnim=null;
@@ -719,12 +820,11 @@ function qrPlayLbl(){var p=$('#qrPlay');if(p&&qrAnim)p.textContent=qrAnim.pause?
 async function showQr(){
   var box=$('#qrBox');
   if(!box.classList.contains('hide')){qrHide();return}
-  var t=await copyBin();if(!t)return;
-  var u=qrUrl(t),ub=Array.prototype.slice.call(te.encode(u));
-  if(ub.length<=2900){
-    var q=qrMake(ub);
-    if(q){qrDraw($('#qrCv'),q,q.size>100?4:6);box.classList.remove('hide');$('#qrInfo').classList.add('hide');if(q.size>120)toast('Codice molto fitto: toccalo per ingrandirlo e tieni fermo');return}
-  }
+  var u=await copyRaw();if(!u)return;
+  /* un solo codice: indirizzo in modalità byte + password in modalità alfanumerica (base 43) */
+  var q=qrMake(Array.prototype.slice.call(te.encode(location.href.split('#')[0]+'#d=')),b43(u));
+  if(q){qrDraw($('#qrCv'),q,q.size>100?4:6);box.classList.remove('hide');$('#qrInfo').classList.add('hide');if(q.size>120)toast('Codice molto fitto: toccalo per ingrandirlo e tieni fermo');return}
+  var t=b64u(u);
   toast('Preparo i codici QR…');
   await new Promise(function(r){setTimeout(r,30)});
   var ps=qrParts(t),qs=[],i,q2;
@@ -965,15 +1065,26 @@ function qdTry1(bin,w,h,T,ver,mode){
     if(!qdRs(blk,el))return null;
     for(i=0;i<blk.length-el;i++)data.push(blk[i]);
   }
-  /* testo: solo modalità byte */
-  var pos=0;
+  /* testo: segmenti in modalità byte e alfanumerica, anche mescolati */
+  var pos=0,tot=data.length*8,txt='';
   function bits(c){var v=0;for(var z=0;z<c;z++){v=(v<<1)|((data[pos>>>3]>>>(7-(pos&7)))&1);pos++}return v}
-  var mode=bits(4);if(mode===7){bits(8);mode=bits(4)}
-  if(mode!==4)return null;
-  var cnt=bits(ver<=9?8:16),out=[];
-  if(pos+cnt*8>data.length*8)return null;
-  for(i=0;i<cnt;i++)out.push(bits(8));
-  try{return td.decode(new Uint8Array(out))}catch(e){return null}
+  while(tot-pos>=4){
+    var mode=bits(4);
+    if(mode===0)break;
+    if(mode===7){bits(8);continue}
+    if(mode===4){
+      var cnt=bits(ver<=9?8:16),out=[];
+      if(pos+cnt*8>tot)return null;
+      for(i=0;i<cnt;i++)out.push(bits(8));
+      try{txt+=td.decode(new Uint8Array(out))}catch(e){return null}
+    }else if(mode===2){
+      var an=bits(ver<=9?9:ver<=26?11:13);
+      if(pos+Math.floor(an/2)*11+(an%2)*6>tot)return null;
+      for(i=0;i+1<an;i+=2){var av=bits(11);txt+=QAN.charAt(Math.floor(av/45))+QAN.charAt(av%45)}
+      if(an%2)txt+=QAN.charAt(bits(6));
+    }else return null;
+  }
+  return txt||null;
 }
 function qdTry(bin,w,h,T,ver){
   var r=qdTry1(bin,w,h,T,ver,0);
@@ -1019,7 +1130,7 @@ function partAdd(sid,i,n,ch){
   return null;
 }
 function scanStop(){var sb=$('#scanBar');if(sb)sb.classList.add('hide');clearTimeout(scanT);scanT=null;clearTimeout(scanHT);scanHT=null;if(scanStream){scanStream.getTracks().forEach(function(x){x.stop()});scanStream=null}var v=$('#scanV');try{v.pause()}catch(e){}v.srcObject=null;$('#scan').classList.add('hide');if(scanRel){scanRel();scanRel=null}}
-function scanDone(raw){var i=raw.indexOf('#c='),j=raw.indexOf('#q='),txt=i>-1?'CF2:'+raw.slice(i+3):(j>-1?'CF1:'+raw.slice(j+3):raw);scanStop();useCopy(txt)}
+function scanDone(raw){var k=raw.indexOf('#d='),i=raw.indexOf('#c='),j=raw.indexOf('#q='),txt=k>-1?'CF3:'+raw.slice(k+3):(i>-1?'CF2:'+raw.slice(i+3):(j>-1?'CF1:'+raw.slice(j+3):raw));scanStop();useCopy(txt)}
 /* fotocamera: se il browser ha il lettore integrato (Android) lo usa, altrimenti (iPad e iPhone) usa il lettore qui sopra */
 async function scanStart(){
   var md=navigator.mediaDevices;
@@ -1058,7 +1169,7 @@ async function scanStart(){
             }
             scanT=setTimeout(tick,det?120:60);return;
           }
-          if(raw.indexOf('#c=')>-1||raw.indexOf('CF2:')>-1||raw.indexOf('#q=')>-1||raw.indexOf('CF1:')>-1){scanDone(raw);return}
+          if(raw.indexOf('#d=')>-1||raw.indexOf('CF3:')>-1||raw.indexOf('#c=')>-1||raw.indexOf('CF2:')>-1||raw.indexOf('#q=')>-1||raw.indexOf('CF1:')>-1){scanDone(raw);return}
           if(raw!==last){last=raw;hint.textContent='Questo codice QR non è di Patataforte: cerca quello giusto'}
         }
         scanT=setTimeout(tick,det?250:90);
@@ -1076,6 +1187,11 @@ $('#scanX').onclick=scanStop;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   var t=m[1];try{t=decodeURIComponent(t)}catch(e){}
   var o=parseCopy('CF1:'+t);if(o){stashCopy(o);setTimeout(function(){showLock();toast('Copia ricevuta: scrivi la tua password')},0)}
+})();
+(function(){
+  var m=/[#&]d=([^&]+)/.exec(location.hash||'');if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  var o=parseCopy('CF3:'+m[1]);if(o){stashCopy(o);setTimeout(function(){showLock();toast('Copia ricevuta: scrivi la tua password')},0)}
 })();
 (function(){
   var m=/[#&]c=([^&]+)/.exec(location.hash||'');if(!m)return;
@@ -1403,7 +1519,7 @@ var mstack=[],skipPop=0;
 function open(m){var E=$(m);clearTimeout(E._ct);E.classList.remove('closing','hide');if(mstack.indexOf(m)<0){mstack.push(m);try{history.pushState({cf:1},'')}catch(e){}}}
 function hideM(m,now){
   var E=$(m);clearTimeout(E._ct);
-  if(now||E.classList.contains('hide')||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){E.classList.remove('closing');E.classList.add('hide');return}
+  if(now||E.classList.contains('hide')||motionRM()){E.classList.remove('closing');E.classList.add('hide');return}
   E.classList.add('closing');
   E._ct=setTimeout(function(){E.classList.remove('closing');E.classList.add('hide')},270);
 }
@@ -1605,11 +1721,13 @@ function themeTxt(){var n=THEMES.filter(function(x){return x[0]===(cfg.theme||'a
 function autoUI(){var a=!!cfg.autoIt;$('#tgAuto').setAttribute('aria-checked',a?'true':'false');$('#tgTheme').classList.toggle('hide',a);$('#autoNote').textContent=a?('Attivo: adesso in Italia è '+(itDark()?'sera o notte, quindi il tema è scuro.':'giorno, quindi il tema è chiaro.')):'Passa da solo tra chiaro e scuro seguendo l’ora in Italia: scuro dalle 18 (d’estate dalle 20) fino alle 7.'}
 $('#tgAuto').onclick=function(){cfg.autoIt=!cfg.autoIt;saveCfg();applyTheme();themeTxt()};
 $('#tgTheme').onclick=function(){var i=0;THEMES.forEach(function(x,k){if(x[0]===(cfg.theme||'auto'))i=k});cfg.theme=THEMES[(i+1)%THEMES.length][0];saveCfg();applyTheme();themeTxt()};
+function motTxt(){var m=cfg.motion||'on';$('#tgMotion .rn').textContent='Animazioni: '+MOTIONS.filter(function(x){return x[0]===m})[0][1].toLowerCase()}
+$('#tgMotion').onclick=function(){var i=MOTIONS.map(function(x){return x[0]}).indexOf(cfg.motion||'on');cfg.motion=MOTIONS[(i+1)%MOTIONS.length][0];saveCfg();applyMotion();motTxt()};
 function icoTxt(){$('#tgIcons .rn').textContent=cfg.icons?'Icone da internet: attive':'Icone da internet: disattivate'}
 $('#tgIcons').onclick=function(){cfg.icons=!cfg.icons;saveCfg();icoTxt();render()};
 $('#set').onclick=function(){
   pend=null;bioUI();$('#bioNote').textContent='';
-  icoTxt();themeTxt();updInst();$('#nameIn').value=cfg.name||'';
+  icoTxt();motTxt();themeTxt();updInst();$('#nameIn').value=cfg.name||'';
   open('#m2');
 };
 $('#cn2').onclick=function(){close('#m2')};
@@ -1620,6 +1738,50 @@ $('#impFile').onclick=function(){$('#impErr').textContent='';pickFile()};
 $('#impPaste').onclick=function(){$('#impErr').textContent='';pasteFlow($('#impTBox'),$('#impTxt'))};
 $('#impGo').onclick=async function(){var t=$('#impTxt').value.trim();if(!t){$('#impErr').textContent='Incolla prima il testo.';return}await useCopy(t);$('#impTxt').value=''};
 /* menu Sincronizza: i tre metodi */
+/* metodo 5: documento Word con una tabella (si apre anche con Google Documenti e Pages) */
+var DOCX_MIME='application/vnd.openxmlformats-officedocument.wordprocessingml.document',DOC_HEAD=['Sito','Email o utente','Password','Accesso'];
+function exportRows(){var rows=[];entries.slice().sort(function(a,b){return a.site.localeCompare(b.site,'it')}).forEach(function(e){var lg=(e.ui&&e.ui.login)||'';e.accounts.forEach(function(a){rows.push([e.site,a.email||'',a.pass||'',lg])})});return rows}
+function exportOk(rows){
+  if(!cur||!dek)return false;
+  if(!rows.length){toast('Non hai ancora password da esportare');return false}
+  try{return window.confirm('Il documento conterrà tutte le password in chiaro, senza alcuna protezione. Vuoi continuare?')}catch(e){return true}
+}
+async function exportDoc(){
+  var rows=exportRows();if(!exportOk(rows))return;
+  var dt=new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}),
+      bytes=docxBuild(rows,'Patataforte – Le mie password','Attenzione: questo documento contiene le password in chiaro. Conservalo in un posto sicuro e cancellalo quando non ti serve più.','Esportato il '+dt+' · '+rows.length+(rows.length===1?' account':' account'),DOC_HEAD),
+      rel=hold(),done=false,name='patataforte-password.docx';
+  setTimeout(rel,20000);
+  try{
+    var f=new File([bytes],name,{type:DOCX_MIME});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Patataforte'});done=true}
+  }catch(e){if(e&&e.name==='AbortError')done=true}
+  if(!done){
+    try{
+      var u=URL.createObjectURL(new Blob([bytes],{type:DOCX_MIME})),a=document.createElement('a');
+      a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(u)},30000);
+      toast('Documento salvato: aprilo con Word, Documenti o Pages');
+    }catch(e){toast('Non riesco a creare il documento')}
+  }
+}
+async function exportTab(){
+  var rows=exportRows();if(!exportOk(rows))return;
+  var h='<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse"><thead><tr>'+DOC_HEAD.map(function(x){return'<th>'+xe(x)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return'<tr>'+r.map(function(c){return'<td>'+xe(c)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table>',
+      tsv=[DOC_HEAD].concat(rows).map(function(r){return r.map(function(c){return String(c).replace(/[\t\r\n]+/g,' ')}).join('\t')}).join('\n');
+  try{
+    await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([tsv],{type:'text/plain'})})]);
+    toast('Tabella copiata: incollala in un documento');return;
+  }catch(e){}
+  try{
+    var d=document.createElement('div');d.contentEditable='true';d.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';d.innerHTML=h;document.body.appendChild(d);
+    var r=document.createRange();r.selectNodeContents(d);var s=getSelection();s.removeAllRanges();s.addRange(r);
+    var ok=document.execCommand('copy');s.removeAllRanges();d.remove();
+    toast(ok?'Tabella copiata: incollala in un documento':'Copia non riuscita');
+  }catch(x){toast('Copia non riuscita')}
+}
+$('#syDoc').onclick=exportDoc;
+$('#syTab').onclick=exportTab;
 $('#syShare').onclick=shareCopy;
 $('#syQr').onclick=showQr;
 $('#syScan').onclick=scanStart;
@@ -1716,17 +1878,18 @@ function anim(c){T.classList.remove('squish','shake','spin');void T.offsetWidth;
 T.addEventListener('animationend',function(){T.classList.remove('squish','shake','spin')});
 T.onclick=function(){taps++;if(taps%5===0){anim('spin');say('Uuuh, mi gira la testa!')}else if(taps%2===0){anim('squish');say(joke())}else{anim('squish');say(pick(SAY))}};
 T.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();T.click()}};
-$('#lock').addEventListener('pointermove',function(e){var r=T.getBoundingClientRect(),dx=(e.clientX-(r.left+r.width/2))/window.innerWidth,dy=(e.clientY-(r.top+r.height/2))/window.innerHeight;T.style.setProperty('--ry',Math.max(-14,Math.min(14,dx*40))+'deg');T.style.setProperty('--rx',Math.max(-14,Math.min(14,-dy*40))+'deg')});
+var tiltE=null,tiltR=0;
+$('#lock').addEventListener('pointermove',function(e){tiltE=e;if(tiltR)return;tiltR=requestAnimationFrame(function(){tiltR=0;var e=tiltE;if(!e||motionRM())return;var r=T.getBoundingClientRect(),dx=(e.clientX-(r.left+r.width/2))/window.innerWidth,dy=(e.clientY-(r.top+r.height/2))/window.innerHeight;T.style.setProperty('--ry',Math.max(-14,Math.min(14,dx*40))+'deg');T.style.setProperty('--rx',Math.max(-14,Math.min(14,-dy*40))+'deg')})},{passive:true});
 $pw.addEventListener('focus',function(){say('Scrivi pure, non sbircio!')});
 
 /* ====== compagna che ti segue ====== */
 var B=$('#buddy'),BB=$('#bbub'),CH=$('#chat'),CL=$('#clog'),CI=$('#cin'),bbt=null;
-var bx=0,by=0,tx=0,ty=0,raf=0,reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+var bx=0,by=0,tx=0,ty=0,raf=0;
 function bset(){var rot=Math.max(-15,Math.min(15,(tx-bx)*.15));B.style.transform='translate('+bx+'px,'+by+'px) rotate('+rot+'deg)'}
 function loop(){bx+=(tx-bx)*.09;by+=(ty-by)*.09;bset();raf=(Math.abs(tx-bx)+Math.abs(ty-by)>.5)?requestAnimationFrame(loop):0}
 function follow(e){if(B.classList.contains('hide')||B.contains(e.target)||CH.contains(e.target))return;
   tx=Math.max(4,Math.min(window.innerWidth-76,e.clientX+22));ty=Math.max(4,Math.min(window.innerHeight-76,e.clientY+22));
-  if(reduce){bx=tx;by=ty;bset()}else if(!raf)raf=requestAnimationFrame(loop)}
+  if(motionRM()){bx=tx;by=ty;bset()}else if(!raf)raf=requestAnimationFrame(loop)}
 function bsay(t){BB.textContent=t;BB.classList.add('on');clearTimeout(bbt);bbt=setTimeout(function(){BB.classList.remove('on')},Math.max(3200,t.length*65))}
 var GREET=['Ciao {n}! Che bello rivederti!','Bentornato {n}! Il campo ti aspettava','Eilà {n}! Ho tenuto al caldo le tue password','Patata-saluti, {n}!','Ehi {n}, qui sotto terra è tutto al sicuro','Ciao {n}! Oggi pianti qualcosa di nuovo?','Sono spuntata apposta per salutarti, {n}!','{n}, il tuo campo è in ordine!','Salve {n}! Ho fatto la guardia tutta la notte','Buone notizie {n}: nessuno ha toccato le tue patate!','Toc toc, {n}! Sono io, la patata!','Eccomi {n}, croccante e pronta!','Ehi {n}! Sono rotolata fin qui per te','Tutto tranquillo, {n}: i ladri non passano di qui','Ciao {n}! Hai portato le password o devo preoccuparmi?','Benvenuto nel campo, {n}!','Mi hai svegliata dal pisolino, {n}, ma sono contenta!','Ecco il tuo tubero preferito, {n}!','{n}, che bello! Stavo contando le tue password','Hop, {n}! Sono spuntata dal terreno','Che puntualità, {n}! Il raccolto è pronto'];
 var wLast=-1,wTimer=null;
@@ -1806,7 +1969,7 @@ function walkerExtra(d,kind,dur,delay,sc){
     img.animate([{transform:sq(1.25,.75,0)},{transform:sq(.9,1.15,-26),offset:.45},{transform:sq(1.25,.75,0)}],{duration:880,iterations:Infinity,easing:'ease-in-out',delay:delay});
   }else if(kind==='zigzag'){
     img.style.animation='none';
-    d.animate([{translate:'0 0'},{translate:'0 -14px'},{translate:'0 0'},{translate:'0 2px'},{translate:'0 0'}],{duration:dur/3,iterations:3,easing:'ease-in-out',delay:delay});
+    if(window.CSS&&CSS.supports&&CSS.supports('translate','0 0'))d.animate([{translate:'0 0'},{translate:'0 -14px'},{translate:'0 0'},{translate:'0 2px'},{translate:'0 0'}],{duration:dur/3,iterations:3,easing:'ease-in-out',delay:delay});
     img.animate([{transform:tr(0,12)},{transform:tr(-3,-12)},{transform:tr(0,12)}],{duration:520,iterations:Infinity,easing:'ease-in-out',delay:delay});
   }else if(kind==='sleep'){
     setTimeout(function(){
@@ -1852,7 +2015,7 @@ function peek(h){
 var funT=null;
 function tileFun(){
   if(!dek||document.hidden||tutOn)return;
-  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  if(motionRM())return;
   if(document.querySelector('.modal:not(.hide)'))return;
   var all=document.querySelectorAll('#field .pk'),vis=[],i;
   for(i=0;i<all.length;i++){var r=all[i].getBoundingClientRect();if(r.bottom>80&&r.top<innerHeight-60)vis.push(all[i])}
@@ -1864,7 +2027,7 @@ function tileFun(){
 function parade(){
   var h=document.querySelector('.hills');
   if(!h||!dek||document.hidden||document.querySelector('.modal:not(.hide)'))return;
-  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  if(motionRM())return;
   var n=3+Math.floor(Math.random()*2),W=h.clientWidth+60,durs=[],i;
   /* chi parte dopo è mai più veloce di chi sta davanti (nessun sorpasso) e ognuno ha la sua corsia: dietro più piccole e più in alto */
   for(i=0;i<n;i++)durs.push(9000+Math.random()*3000);
@@ -1886,7 +2049,7 @@ var TUT=[
  {s:'#add',t:'Questo è il bottone più importante: con “Pianta una password” salvi un nuovo sito, la tua email e la sua password.'},
  {s:'.pk',t:'Ogni sito è una patata nel campo. Toccala per vedere i dati, copiare la password o aprire la pagina di accesso.'},
  {s:'#buddy',t:'In basso a destra c’è la mia versione tascabile: tocca la patata e chiacchieriamo. So cercare un sito (scrivi “cerca netflix”), creare una password, bloccare il campo e raccontarti barzellette e indovinelli.'},
- {s:'#syncBtn',t:'Con Sincronizza passi le tue password da un dispositivo all’altro: con un tocco, con un file, con un testo da incollare o con un codice QR.'},
+ {s:'#syncBtn',t:'Con Sincronizza passi le tue password da un dispositivo all’altro: con un tocco, con un file, con un testo da incollare, con un codice QR o in un documento con tabella.'},
  {s:'#set',t:'Nelle impostazioni trovi impronta o volto, il tema automatico con l’ora italiana, il cambio password e molto altro.'},
  {s:'#lk',t:'Questo blocca subito il campo. Si blocca anche da solo quando esci dall’app, così nessuno sbircia.'},
  {t:'Tutto chiaro, {n}? Pianta la tua prima password: io intanto vado a fare un giro sul prato!'}
