@@ -31,6 +31,15 @@ input::placeholder{color:var(--soft)}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--grass2)}.btn.ghost{background:none;box-shadow:none;color:var(--acc);font-weight:500}
 .lnk{border:0;background:none;color:var(--acc);font-size:17px;cursor:pointer;padding:6px 10px;min-height:44px;text-align:left}.lnk:active{opacity:.5}.lnk.red{color:var(--red)}
 .err{color:var(--red);min-height:1.3em;font-size:14px}
+.pwm{margin:2px 2px 6px;text-align:left}
+.pwm .bar{position:relative;height:14px;border-radius:9px;background:var(--soil1);box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
+.pwm .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px;transition:width .35s ease,background .35s}
+.pwm .ticks{position:absolute;inset:0;border-radius:9px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 2px),rgba(0,0,0,.3) calc(10% - 2px),rgba(0,0,0,.3) 10%)}
+.pwm .pot{position:absolute;top:50%;left:10px;font-size:21px;line-height:1;transform:translate(-50%,-55%);transition:left .35s ease;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));pointer-events:none}
+.pwm .txt{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;margin-top:7px;color:var(--ink)}
+.pwm .hint{font-size:12px;color:var(--soft);margin-top:2px}
+@media (prefers-reduced-motion:reduce){.pwm .fill,.pwm .pot{transition:none}}
+
 #lock{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:40px 20px;text-align:center}
 .lcard{width:100%;max-width:360px;background:var(--bg);border-radius:24px;padding:20px;box-shadow:0 8px 0 var(--grass2),0 18px 30px rgba(0,0,0,.3)}
 .lcard h1{margin:0;font-size:28px;letter-spacing:-.3px}.lcard p{margin:6px auto 0;color:var(--soft);max-width:30ch;font-size:15px}
@@ -544,6 +553,46 @@ function mergeData(a,b){
 
 var cur=null,dek=null,entries=[],dels={},editId=null,timer=null,creating=false,busy=false;
 var $pw=$('#pw'),$pw2=$('#pw2'),$err=$('#err');
+/* misuratore di sicurezza: compare solo mentre si scrive una password */
+function pwScore(p){
+  var n=p.length;if(!n)return 0;
+  var pool=0;if(/[a-z]/.test(p))pool+=26;if(/[A-Z]/.test(p))pool+=26;if(/\d/.test(p))pool+=10;if(/[^A-Za-z0-9]/.test(p))pool+=32;
+  var low=p.toLowerCase(),seen={},u=0,i;
+  for(i=0;i<n;i++){var ch=low.charAt(i);if(!seen[ch]){seen[ch]=1;u++}}
+  var eff=u+(n-u)*0.3,seq=0;
+  for(i=0;i<n-2;i++){var a=low.charCodeAt(i),b=low.charCodeAt(i+1),c=low.charCodeAt(i+2);if((b-a===1&&c-b===1)||(a-b===1&&b-c===1))seq++}
+  eff=Math.max(1,eff-seq*1.2);
+  var s=Math.round(eff*Math.log(pool||10)/Math.LN2/9);
+  var common=['password','passw0rd','patata','patate','patataforte','cassaforte','tubero','qwerty','123456','111111','abc123','ciao','italia','amore','juventus','milan','inter','napoli','admin','welcome','letmein','iloveyou'];
+  if(common.some(function(w){return low.indexOf(w)>-1})){s-=2;if(n<12)s=Math.min(s,3)}
+  if(n<10)s=Math.min(s,5);
+  if(/^\d+$/.test(p))s=Math.min(s,3);
+  return Math.max(1,Math.min(10,s));
+}
+var PWN=['','Patata marcia','Patata marcia','Patata molle','Patata molle','Patata tenera','Patata tenera','Patata soda','Patata soda','Patata d’oro','Patata d’oro'];
+function pwMeter(inp,minLen,pred){
+  var m=el('div','pwm hide'),bar=el('div','bar'),fill=el('div','fill'),tk=el('div','ticks'),pot=el('div','pot','🥔'),
+      tx=el('div','txt'),nm=el('span'),sc=el('span'),hint=el('div','hint');
+  bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','Sicurezza della password');bar.setAttribute('aria-valuemin','1');bar.setAttribute('aria-valuemax','10');
+  bar.appendChild(fill);bar.appendChild(tk);bar.appendChild(pot);tx.appendChild(nm);tx.appendChild(sc);
+  m.appendChild(bar);m.appendChild(tx);m.appendChild(hint);
+  function hide(){m.classList.add('hide')}
+  function upd(){
+    var v=inp.value;if(!v||(pred&&!pred())){hide();return}
+    var n=pwScore(v);m.classList.remove('hide');
+    fill.style.width=n*10+'%';
+    fill.style.background=n<=3?'var(--red)':n<=6?'#f0a020':n<=8?'var(--acc)':'linear-gradient(90deg,var(--acc),var(--sun))';
+    pot.style.left='clamp(10px,'+n*10+'%,calc(100% - 10px))';
+    bar.setAttribute('aria-valuenow',String(n));bar.setAttribute('aria-valuetext',n+' su 10, '+PWN[n]);
+    nm.textContent='🥔 '+PWN[n];sc.textContent='Sicurezza '+n+'/10';
+    hint.textContent=(minLen&&v.length<minLen)?'Ancora '+(minLen-v.length)+(minLen-v.length===1?' carattere':' caratteri')+' per arrivare a '+minLen+'.':
+      n<=4?'Facile da indovinare: allunga e mescola lettere, numeri e simboli.':n<=6?'Quasi! Aggiungi altri caratteri o un simbolo.':n<=8?'Bella soda! Più lunga sarà ancora meglio.':'Fortissima, a prova di vanga!';
+  }
+  inp.addEventListener('input',upd);
+  return{el:m,upd:upd,hide:hide};
+}
+var lockMeter=pwMeter($pw,10,function(){return creating});$pw.insertAdjacentElement('afterend',lockMeter.el);
+var newMeter=pwMeter($('#pwNew'),10);$('#pwNew').insertAdjacentElement('afterend',newMeter.el);
 function toast(t){var e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},2200)}
 
 /* ====== SINCRONIZZAZIONE: tre modi semplici, senza internet e senza server ======
@@ -1220,7 +1269,7 @@ var psT=null,psPend=false;function persistSoon(){clearTimeout(psT);psPend=true;p
 
 /* ====== blocco / sblocco ====== */
 function inboxN(){return(rdK(INBOX)||[]).length}
-function setCreating(f){creating=f;$pw2.classList.toggle('hide',!f);$('#go').textContent=f?'Crea la patataforte':'Sblocca';$('#nm').classList.toggle('hide',!f);$('#newv').classList.toggle('hide',f)}
+function setCreating(f){creating=f;lockMeter.upd();$pw2.classList.toggle('hide',!f);$('#go').textContent=f?'Crea la patataforte':'Sblocca';$('#nm').classList.toggle('hide',!f);$('#newv').classList.toggle('hide',f)}
 function showLock(){
   $('#main').classList.add('hide');$('#lock').classList.remove('hide');$('#padlock').classList.remove('open');
   $pw.value='';$pw2.value='';$err.textContent='';
@@ -1602,9 +1651,10 @@ function addRow(a){
   var g=el('div','group arow'),em=frow('Email','email','nome@esempio.it',a?a.email:''),pw=frow('Password','text','Password',a?a.pass:'');
   var act=el('div','aact'),gen=el('button','lnk','Genera password'),rm=el('button','lnk red','Rimuovi');
   var row={aid:a?a.id:null,em:em,pw:pw,g:g};
-  gen.onclick=function(){pw.i.value=genPw()};
+  var mt=pwMeter(pw.i,0);
+  gen.onclick=function(){pw.i.value=genPw();mt.hide()};
   rm.onclick=function(){g.remove();rows=rows.filter(function(x){return x!==row})};
-  act.appendChild(gen);act.appendChild(rm);g.appendChild(em.r);g.appendChild(pw.r);g.appendChild(act);
+  act.appendChild(gen);act.appendChild(rm);g.appendChild(em.r);g.appendChild(pw.r);g.appendChild(mt.el);g.appendChild(act);
   $('#arows').appendChild(g);rows.push(row);return row;
 }
 function readLook(){fui.login=$('#f8').value.trim();fui.domain=cleanDomain($('#f5').value);fui.url=$('#f6').value.trim();fui.emoji=Array.from($('#f7').value.trim()).slice(0,4).join('');fui.tag=$('#f9').value.trim().slice(0,14);return fui}
@@ -2105,7 +2155,7 @@ async function wipeAccount(){
   toast('Account eliminato da questo dispositivo');
 }
 function m5open(mode){
-  m5mode=mode;$('#pwOld').value='';$('#pwNew').value='';$('#pwNew2').value='';$('#m5err').textContent='';
+  newMeter.hide();m5mode=mode;$('#pwOld').value='';$('#pwNew').value='';$('#pwNew2').value='';$('#m5err').textContent='';
   var del=mode==='del';
   $('#s5t').textContent=del?'Elimina l’account':'Cambia la password';
   $('#m5n').textContent=del?'Cancella tutte le password e l’impronta da questo dispositivo. Non si può annullare. Sugli altri dispositivi l’account resta: se vuoi, eliminalo anche lì. Per confermare scrivi la tua password.':'Scrivi la password attuale e poi quella nuova (almeno 10 caratteri). Le tue password salvate non cambiano. Sugli altri dispositivi la nuova password vale dopo aver importato una copia aggiornata da questo.';
