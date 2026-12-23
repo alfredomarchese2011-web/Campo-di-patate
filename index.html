@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="pv-build" content="2026-12-21-8">
+<meta name="pv-build" content="2026-12-24-1">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,13 +33,15 @@ html.touch h1{display:none}
 #safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 </style>
 <script>try{if('serviceWorker' in navigator||window.caches){const M=document.querySelector('meta[name=pv-build]'),mine=M&&M.content;let busy=0;
-async function pvChk(){try{if(busy||!mine||(typeof st!=='undefined'&&st==='play'))return;busy=1;
+async function pvChk(){try{if(busy||(typeof st!=='undefined'&&st!=='menu'&&st!=='load'))return;busy=1;
 const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-3999'}}),t=await r.text(),m=t.match(/name="pv-build" content="([^"]+)"/);
-if(m&&m[1]!==mine){const now=Date.now(),last=+sessionStorage.getItem('pv_rl')||0;if(now-last>60000){sessionStorage.setItem('pv_rl',now);
+/* aggiornato se cambia la versione OPPURE la data del file sul server: non serve modificare nulla a mano */
+const lm=r.headers.get('last-modified'),firma=(m?m[1]:'')+'|'+lm;
+if(r.ok&&((m&&mine&&m[1]!==mine)||(lm&&Math.abs(Date.parse(lm)-Date.parse(document.lastModified))>2000))&&sessionStorage.getItem('pv_firma')!==firma){sessionStorage.setItem('pv_firma',firma);const now=Date.now(),last=+sessionStorage.getItem('pv_rl')||0;if(now-last>60000){sessionStorage.setItem('pv_rl',now);
 try{const rg=await navigator.serviceWorker.getRegistrations();for(const g of rg)await g.unregister()}catch(e){}
 try{for(const k of await caches.keys())await caches.delete(k)}catch(e){}
 location.reload();return}}}catch(e){}busy=0}
-window.addEventListener('load',()=>setTimeout(pvChk,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)pvChk()});addEventListener('online',pvChk)}}catch(e){}</script>
+window.addEventListener('load',()=>setTimeout(pvChk,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)pvChk()});addEventListener('online',pvChk);setInterval(pvChk,300000)}}catch(e){}</script>
 <script>try{if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=0;
 navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;if(typeof st!=='undefined'&&st==='play')return;rl=1;location.reload()});
 window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{}))}}catch(e){}</script>
